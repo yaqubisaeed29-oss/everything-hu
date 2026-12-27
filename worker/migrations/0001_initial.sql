@@ -16,7 +16,8 @@ CREATE TABLE IF NOT EXISTS analytics_events (
 CREATE INDEX IF NOT EXISTS idx_analytics_created ON analytics_events(created_at);
 CREATE INDEX IF NOT EXISTS idx_analytics_tool ON analytics_events(tool_id);
 CREATE TABLE IF NOT EXISTS tool_overrides (
- tool_id TEXT PRIMARY KEY, name TEXT, description TEXT, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+ tool_id TEXT PRIMARY KEY, enabled INTEGER, name TEXT, description TEXT,
+ updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE TABLE IF NOT EXISTS site_settings (
  key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP

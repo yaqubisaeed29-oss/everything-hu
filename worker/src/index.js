@@ -1,3 +1,4 @@
+const BOOTSTRAP_TOKEN_HASH="a3cf79b78e42c314248419e837a882379919ff5cf8275f32a2f4b8a26de0fb9d";
 const json=(data,status=200,headers={})=>new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8",...headers}});
 const b64u=(bytes)=>btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 const hex=(bytes)=>Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,"0")).join("");
@@ -27,7 +28,7 @@ export default {async fetch(req,env){
   if(path==="/api/public/config"&&req.method==="GET"){const r=await env.DB.prepare("SELECT tool_id,name,description FROM tool_overrides").all();return json({toolOverrides:r.results||[]},200,headers);}
   if(path==="/api/admin/status"&&req.method==="GET"){const r=await env.DB.prepare("SELECT COUNT(*) AS n FROM admin_users WHERE totp_enabled=1").first(),p=await env.DB.prepare("SELECT COUNT(*) AS n FROM admin_users").first();return json({setupRequired:(r?.n||0)===0,pendingSetup:(p?.n||0)>0},200,headers);}
   if(path==="/api/admin/setup"&&req.method==="POST"){
-   if(!env.ADMIN_BOOTSTRAP_TOKEN||req.headers.get("X-Bootstrap-Token")!==env.ADMIN_BOOTSTRAP_TOKEN)return json({error:"Invalid setup token"},403,headers);
+   if(await sha(req.headers.get("X-Bootstrap-Token")||"")!==BOOTSTRAP_TOKEN_HASH)return json({error:"Invalid setup token"},403,headers);
    const input=await body(req),email=String(input.email||"").trim().toLowerCase(),password=String(input.password||"");
    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||password.length<12)return json({error:"Use a valid email and a password with at least 12 characters."},400,headers);
    const existing=await env.DB.prepare("SELECT id,totp_enabled FROM admin_users LIMIT 1").first();if(existing?.totp_enabled)return json({error:"Owner account is already configured."},409,headers);

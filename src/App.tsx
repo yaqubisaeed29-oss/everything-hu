@@ -17,7 +17,7 @@ function currentPath() {
 
 function RoutedApp() {
   const [path, setPath] = useState(currentPath); const [, refreshCatalog] = useState(0); const { addRecent } = useHub(); const reduced = useReducedMotion();
-  useEffect(() => { fetch('https://everything-hub-admin-api.yaqubisaeed29.workers.dev/api/public/config').then(r => r.json()).then(data => { for (const item of data.toolOverrides || []) { const tool = toolCatalog.find(t => t.id === item.tool_id); if (tool) { if (item.name) tool.name = item.name; if (item.description) tool.description = item.description; } } refreshCatalog(v => v + 1); }).catch(() => {}); }, []);
+  useEffect(() => { fetch('/api/public/config').then(r => r.json()).then(data => { for (const item of data.toolOverrides || []) { const tool = toolCatalog.find(t => t.id === item.tool_id); if (tool) { if (item.name) tool.name = item.name; if (item.description) tool.description = item.description; } } refreshCatalog(v => v + 1); }).catch(() => {}); }, []);
   useEffect(() => {
     const change = () => { if (window.location.hash && !window.location.hash.startsWith('#/')) return; setPath(currentPath()); };
     window.addEventListener('hashchange', change);
@@ -25,7 +25,7 @@ function RoutedApp() {
   }, []);
   useEffect(() => {
     if (!path.startsWith('/admin')) {
-      const send = (type: string, toolId?: string) => fetch('https://everything-hub-admin-api.yaqubisaeed29.workers.dev/api/track', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type, path, toolId }), keepalive: true }).catch(() => {});
+      const send = (type: string, toolId?: string) => fetch('/api/track', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type, path, toolId }), keepalive: true }).catch(() => {});
       send('page_view');
       if (path.startsWith('/tool/')) send('tool_open', decodeURIComponent(path.slice(6)));
     }

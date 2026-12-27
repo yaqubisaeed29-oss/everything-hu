@@ -3,7 +3,7 @@ import { Activity, BarChart3, Boxes, ChevronRight, CircleHelp, ClipboardList, Da
 import QRCode from 'qrcode';
 import { tools } from '../lib/tools';
 
-const API='https://everything-hub-admin-api.yaqubisaeed29.workers.dev';
+const API='';
 type Status={setupRequired:boolean;pendingSetup:boolean};
 async function request(path:string,options:RequestInit={}){const res=await fetch(API+path,{...options,credentials:'include',headers:{'Content-Type':'application/json',...(options.headers||{})}});const data=await res.json().catch(()=>({error:'Invalid server response'}));if(!res.ok)throw new Error(data.error||'Request failed');return data;}
 const nav=[['overview','Overview',LayoutDashboard],['analytics','Analytics',BarChart3],['tools','Tools',Wrench],['content','Content & SEO',FileText],['feedback','Feedback',ClipboardList],['system','System monitor',Gauge],['security','Security & logs',Shield],['settings','Settings',Settings]] as const;
