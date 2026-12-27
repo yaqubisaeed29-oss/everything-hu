@@ -25,7 +25,7 @@ export default {async fetch(req,env){
  if(!originAllowed(req.headers.get("Origin"))&&req.headers.get("Origin"))return json({error:"Origin not allowed"},403,headers);
  try{
   if(path==="/api/health"&&req.method==="GET")return json({ok:true,service:"Everything Hub Admin API",database:"connected"},200,headers);
-  if(path==="/api/public/config"&&req.method==="GET"){const r=await env.DB.prepare("SELECT tool_id,name,description FROM tool_overrides").all();return json({toolOverrides:r.results||[]},200,headers);}
+  if(path==="/api/public/config"&&req.method==="GET"){const [r,s]=await Promise.all([env.DB.prepare("SELECT tool_id,name,description FROM tool_overrides").all(),env.DB.prepare("SELECT key,value FROM site_settings").all()]);const siteSettings={};for(const item of s.results||[])siteSettings[item.key]=item.value;return json({toolOverrides:r.results||[],siteSettings},200,headers);}
   if(path==="/api/admin/status"&&req.method==="GET"){const r=await env.DB.prepare("SELECT COUNT(*) AS n FROM admin_users WHERE totp_enabled=1").first(),p=await env.DB.prepare("SELECT COUNT(*) AS n FROM admin_users").first();return json({setupRequired:(r?.n||0)===0,pendingSetup:(p?.n||0)>0},200,headers);}
   if(path==="/api/admin/setup"&&req.method==="POST"){
    if(await sha(req.headers.get("X-Bootstrap-Token")||"")!==BOOTSTRAP_TOKEN_HASH)return json({error:"Invalid setup token"},403,headers);
@@ -55,13 +55,13 @@ export default {async fetch(req,env){
   const user=await sessionUser(req,env);if(!user)return json({error:"Authentication required"},401,headers);
   if(path==="/api/admin/me"&&req.method==="GET")return json({email:user.email},200,headers);
   if(path==="/api/admin/overview"&&req.method==="GET"){
-   const [views,disabled,feedback,events,days]=await Promise.all([
+   const [views,managed,feedback,events,days]=await Promise.all([
     env.DB.prepare("SELECT COUNT(*) AS n FROM analytics_events WHERE event_type='page_view'").first(),
-    env.DB.prepare("SELECT COUNT(*) AS n FROM tool_overrides WHERE enabled=0").first(),
+    env.DB.prepare("SELECT COUNT(*) AS n FROM tool_overrides").first(),
     env.DB.prepare("SELECT COUNT(*) AS n FROM feedback WHERE status='new'").first(),
     env.DB.prepare("SELECT event_type,path,tool_id,created_at FROM analytics_events ORDER BY id DESC LIMIT 8").all(),
     env.DB.prepare("SELECT date(created_at) AS day,COUNT(*) AS views FROM analytics_events WHERE event_type='page_view' AND created_at>=datetime('now','-6 days') GROUP BY date(created_at) ORDER BY day").all()
-   ]);return json({views:views?.n||0,disabledTools:disabled?.n||0,newFeedback:feedback?.n||0,recent:events.results||[],days:days.results||[]},200,headers);
+   ]);return json({views:views?.n||0,managedTools:managed?.n||0,newFeedback:feedback?.n||0,recent:events.results||[],days:days.results||[]},200,headers);
   }
   if(path==="/api/admin/analytics"&&req.method==="GET"){const days=Math.min(90,Math.max(7,Number(url.searchParams.get("days")||30))),daily=await env.DB.prepare("SELECT date(created_at) AS day,SUM(CASE WHEN event_type='page_view' THEN 1 ELSE 0 END) AS views,SUM(CASE WHEN event_type='tool_open' THEN 1 ELSE 0 END) AS tool_opens FROM analytics_events WHERE created_at>=datetime('now',?) GROUP BY date(created_at) ORDER BY day").bind("-"+days+" days").all(),popular=await env.DB.prepare("SELECT tool_id,COUNT(*) AS opens FROM analytics_events WHERE event_type='tool_open' AND tool_id IS NOT NULL AND created_at>=datetime('now',?) GROUP BY tool_id ORDER BY opens DESC LIMIT 10").bind("-"+days+" days").all();return json({daily:daily.results||[],popular:popular.results||[]},200,headers);}
   if(path==="/api/admin/tools"&&req.method==="GET"){const r=await env.DB.prepare("SELECT tool_id,name,description,updated_at FROM tool_overrides ORDER BY tool_id").all();return json({overrides:r.results||[]},200,headers);}
