@@ -1,4 +1,4 @@
-const BOOTSTRAP_TOKEN_HASH="a3cf79b78e42c314248419e837a882379919ff5cf8275f32a2f4b8a26de0fb9d";
+const BOOTSTRAP_TOKEN_HASH="2d7b1e711cdb91341991987ba8e3586321daad91be397a1c24fe31a84a2c78c2";
 const json=(data,status=200,headers={})=>new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8",...headers}});
 const b64u=(bytes)=>btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 const hex=(bytes)=>Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,"0")).join("");
