@@ -79,8 +79,27 @@ const fa: Record<string, string> = {
 interface LocaleValue { language: Language; setLanguage: (language: Language) => void; isFa: boolean; t: (text: string) => string }
 const LocaleContext = createContext<LocaleValue | null>(null);
 
+function detectInitialLanguage(): Language {
+  if (typeof window !== 'undefined') {
+    const pathname = window.location.pathname;
+    if (pathname === '/fa' || pathname.startsWith('/fa/')) return 'fa';
+    const param = new URLSearchParams(window.location.search).get('lang');
+    if (param === 'fa' || param === 'en') return param;
+  }
+  return navigator.language.toLowerCase().startsWith('fa') ? 'fa' : 'en';
+}
+
 export function LocaleProvider({ children }: { children: ReactNode }) {
-  const [language, setLanguage] = useLocalStorage<Language>('language', navigator.language.toLowerCase().startsWith('fa') ? 'fa' : 'en');
+  const [language, setLanguageState] = useLocalStorage<Language>('language', detectInitialLanguage());
+  const setLanguage = useCallback((next: Language) => {
+    setLanguageState(next);
+    if (typeof window !== 'undefined') {
+      const url = new URL(window.location.href);
+      if (next === 'fa') url.searchParams.set('lang', 'fa');
+      else url.searchParams.delete('lang');
+      window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
+    }
+  }, [setLanguageState]);
   const isFa = language === 'fa';
   const t = useCallback((text: string) => {
     if (!isFa) return text;
