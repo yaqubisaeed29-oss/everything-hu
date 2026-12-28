@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="#4f46e5"/>
+  <path d="M376 16h8c61.9 0 112 50.1 112 112v8H376c-26.5 0-48-21.5-48-48V64c0-26.5 21.5-48 48-48Z" fill="#06b6d4"/>
+  <text x="256" y="304" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="190" font-weight="800" letter-spacing="-12" fill="#fff">EH</text>
+  <rect x="164" y="378" width="184" height="16" rx="8" fill="#06b6d4"/>
+</svg>
