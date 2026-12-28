@@ -5,7 +5,7 @@ import { tools } from '../lib/tools';
 
 const API='';
 type Status={setupRequired:boolean;pendingSetup:boolean};
-async function request(path:string,options:RequestInit={}){const res=await fetch(API+path,{...options,credentials:'include',headers:{'Content-Type':'application/json',...(options.headers||{})}});const data=await res.json().catch(()=>({error:'Invalid server response'}));if(!res.ok)throw new Error(data.error||'Request failed');return data;}
+async function request(path:string,options:RequestInit={}){const res=await fetch(API+path,{...options,credentials:'include',headers:{'Content-Type':'application/json',...(options.headers||{})}});const data=await res.json().catch(()=>({error:'Invalid server response'}));if(!res.ok)throw new Error(data.stage?`${data.error||'Request failed'} (${data.stage}; ${data.incident||'no-id'})`:data.error||'Request failed');return data;}
 const nav=[['overview','Overview',LayoutDashboard],['analytics','Analytics',BarChart3],['tools','Tools',Wrench],['content','Content & SEO',FileText],['feedback','Feedback',ClipboardList],['system','System monitor',Gauge],['security','Security & logs',Shield],['settings','Settings',Settings]] as const;
 function Field({label,onChange,...props}:{label:string;type?:string;value:string;onChange:(v:string)=>void;placeholder?:string}){return <label className="block space-y-1.5"><span className="text-sm font-medium text-slate-300">{label}</span><input {...props} onChange={e=>onChange(e.target.value)} className="w-full rounded-xl border border-white/10 bg-white/[.04] px-3.5 py-3 text-sm text-white outline-none transition focus:border-violet-400/60 focus:ring-2 focus:ring-violet-500/15" /></label>}
 export default function AdminApp(){
