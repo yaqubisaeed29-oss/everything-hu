@@ -5,6 +5,7 @@ import {
   Hash, Image, Lightbulb, ListChecks, LockKeyhole, FileCode2,
   NotebookPen, Percent, QrCode, ScanText, Sparkles, SquarePen, StopCircle,
   TextCursorInput, TextQuote, Timer, WandSparkles, Wrench,
+  Eraser, Palette, MonitorSmartphone, FileImage as FilePdfIcon, Pipette, Blend, Globe, Link2, Dices, Keyboard, AppWindow,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -75,6 +76,17 @@ export const tools: ToolMeta[] = [
   { id: 'quiz-generator', name: 'Quiz Generator', description: 'Turn your own study notes into editable, on-device practice questions.', category: 'education', alsoIn: ['ai'], keywords: ['questions', 'test', 'practice', 'multiple choice'], icon: Lightbulb, featured: true, local: true },
   { id: 'summarizer', name: 'Smart Summarizer', description: 'Extract the most relevant sentences from text using a transparent local algorithm.', category: 'ai', alsoIn: ['text', 'education'], keywords: ['summary', 'summarize', 'condense', 'key points'], icon: WandSparkles, featured: true, local: true },
   { id: 'readability', name: 'Readability Checker', description: 'Measure reading ease, grade level, sentence length, and complex wording.', category: 'ai', alsoIn: ['text', 'education'], keywords: ['flesch', 'grade', 'clarity', 'reading level'], icon: Baseline, local: true },
+  { id: 'background-remover', name: 'Background Remover', description: 'Remove solid image backgrounds locally using color-distance transparency.', category: 'image', alsoIn: ['ai'], keywords: ['transparent', 'png', 'cutout', 'background', 'remove'], icon: Eraser, featured: true, local: true },
+  { id: 'color-palette', name: 'Color Palette Generator', description: 'Create harmonious palettes, lock colors, extract from images, and export CSS or PNG.', category: 'image', alsoIn: ['developer'], keywords: ['colors', 'hex', 'rgb', 'hsl', 'palette', 'design'], icon: Palette, popular: true, local: true },
+  { id: 'screenshot-mockup', name: 'Screenshot Mockup Generator', description: 'Frame screenshots inside laptop, desktop, tablet, and phone mockups with gradients.', category: 'image', alsoIn: ['everyday'], keywords: ['mockup', 'frame', 'device', 'laptop', 'phone', 'screenshot'], icon: MonitorSmartphone, local: true },
+  { id: 'pdf-to-image', name: 'PDF to Image Converter', description: 'Prepare PDF pages for PNG or JPG export with format and quality controls.', category: 'files', alsoIn: ['image'], keywords: ['pdf', 'png', 'jpg', 'convert', 'pages'], icon: FilePdfIcon, local: true },
+  { id: 'image-color-picker', name: 'Image Color Picker', description: 'Click any pixel on an uploaded image to copy HEX, RGB, and HSL values.', category: 'image', alsoIn: ['developer'], keywords: ['eyedropper', 'pipette', 'hex', 'rgb', 'color picker'], icon: Pipette, local: true },
+  { id: 'css-gradient', name: 'CSS Gradient Generator', description: 'Build linear, radial, and conic CSS gradients with live preview and presets.', category: 'developer', alsoIn: ['image'], keywords: ['css', 'gradient', 'linear', 'radial', 'conic', 'background'], icon: Blend, local: true },
+  { id: 'seo-meta-checker', name: 'SEO Meta Checker', description: 'Inspect title, meta description, canonical, Open Graph, and headings from HTML or URL.', category: 'developer', alsoIn: ['text'], keywords: ['seo', 'meta', 'open graph', 'canonical', 'title', 'checker'], icon: Globe, local: true },
+  { id: 'url-encoder', name: 'URL Encoder / Decoder', description: 'Live percent-encoding and decoding for URLs and query parameters.', category: 'developer', alsoIn: ['text'], keywords: ['url', 'encode', 'decode', 'uri', 'percent'], icon: Link2, local: true },
+  { id: 'random-name', name: 'Random Name Generator', description: 'Generate unique names for characters, fantasy worlds, games, projects, and brands.', category: 'everyday', alsoIn: ['text'], keywords: ['name', 'random', 'brand', 'fantasy', 'project', 'character'], icon: Dices, local: true },
+  { id: 'typing-speed', name: 'Typing Speed Test', description: 'Test your typing speed in English or Persian with live WPM, accuracy, and timer modes.', category: 'education', alsoIn: ['productivity'], keywords: ['typing', 'wpm', 'speed', 'accuracy', 'keyboard', 'test'], icon: Keyboard, popular: true, local: true },
+  { id: 'favicon-generator', name: 'Favicon Generator', description: 'Create text or image favicons in standard sizes with browser tab preview and HTML tags.', category: 'developer', alsoIn: ['image'], keywords: ['favicon', 'icon', 'png', 'apple touch', 'html', 'tab'], icon: AppWindow, local: true },
 ];
 
 export const getTool = (id: string) => tools.find((tool) => tool.id === id);
