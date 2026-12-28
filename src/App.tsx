@@ -11,7 +11,11 @@ import { AboutPage, AccessibilityPage, ContactPage, FeedbackPage, PrivacyPage, T
 
 function currentPath() {
   const hash = window.location.hash;
-  return hash.startsWith('#/') ? hash.slice(1).split('?')[0] : '/';
+  if (hash.startsWith('#/')) return hash.slice(1).split('?')[0].replace(/\/+$/, '') || '/';
+  let pathname = window.location.pathname;
+  if (pathname === '/fa' || pathname === '/fa/') return '/';
+  if (pathname.startsWith('/fa/')) pathname = pathname.slice(3);
+  return pathname.replace(/\/+$/, '') || '/';
 }
 
 function RoutedApp() {
@@ -19,7 +23,11 @@ function RoutedApp() {
   useEffect(() => {
     const change = () => { if (window.location.hash && !window.location.hash.startsWith('#/')) return; setPath(currentPath()); };
     window.addEventListener('hashchange', change);
-    return () => window.removeEventListener('hashchange', change);
+    window.addEventListener('popstate', change);
+    return () => {
+      window.removeEventListener('hashchange', change);
+      window.removeEventListener('popstate', change);
+    };
   }, []);
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' });

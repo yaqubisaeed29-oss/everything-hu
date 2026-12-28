@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && node scripts/refresh-prerender.mjs",
     "preview": "vite preview",
     "refresh-prerender": "node scripts/refresh-prerender.mjs"
   },
