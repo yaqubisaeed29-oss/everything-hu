@@ -241,7 +241,15 @@ ${sitemapUrls
   )
   .join('\n')}
 </urlset>
-`;
+`.trimStart();
+if (!sitemapXml.startsWith('<?xml version="1.0" encoding="UTF-8"?>')) {
+  throw new Error('Invalid sitemap.xml header');
+}
+for (const u of sitemapUrls) {
+  if (!u.loc.startsWith(`${SITE}/`)) {
+    throw new Error(`Invalid sitemap URL: ${u.loc}`);
+  }
+}
 fs.writeFileSync('public/sitemap.xml', sitemapXml, 'utf8');
 fs.writeFileSync(path.join(DIST, 'sitemap.xml'), sitemapXml, 'utf8');
 
