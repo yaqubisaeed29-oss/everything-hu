@@ -23,18 +23,25 @@ export default {async fetch(req,env){
  const headers=cors(req),url=new URL(req.url),path=url.pathname;
  if(req.method==="OPTIONS")return new Response(null,{status:204,headers});
  if(!originAllowed(req.headers.get("Origin"))&&req.headers.get("Origin"))return json({error:"Origin not allowed"},403,headers);
+ let stage="request";
  try{
   if(path==="/api/health"&&req.method==="GET")return json({ok:true,service:"Everything Hub Admin API",database:"connected"},200,headers);
   if(path==="/api/public/config"&&req.method==="GET"){const [r,s]=await Promise.all([env.DB.prepare("SELECT tool_id,name,description FROM tool_overrides").all(),env.DB.prepare("SELECT key,value FROM site_settings").all()]);const siteSettings={};for(const item of s.results||[])siteSettings[item.key]=item.value;return json({toolOverrides:r.results||[],siteSettings},200,headers);}
   if(path==="/api/admin/status"&&req.method==="GET"){const r=await env.DB.prepare("SELECT COUNT(*) AS n FROM admin_users WHERE totp_enabled=1").first(),p=await env.DB.prepare("SELECT COUNT(*) AS n FROM admin_users").first();return json({setupRequired:(r?.n||0)===0,pendingSetup:(p?.n||0)>0},200,headers);}
   if(path==="/api/admin/setup"&&req.method==="POST"){
+   stage="setup_token_check";
    if(await sha(req.headers.get("X-Bootstrap-Token")||"")!==BOOTSTRAP_TOKEN_HASH)return json({error:"Invalid setup token"},403,headers);
+   stage="setup_validate_input";
    const input=await body(req),email=String(input.email||"").trim().toLowerCase(),password=String(input.password||"");
    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||password.length<12)return json({error:"Use a valid email and a password with at least 12 characters."},400,headers);
+   stage="setup_check_existing_owner";
    const existing=await env.DB.prepare("SELECT id,totp_enabled FROM admin_users LIMIT 1").first();if(existing?.totp_enabled)return json({error:"Owner account is already configured."},409,headers);
+   stage="setup_generate_credentials";
    const id=existing?.id||crypto.randomUUID(),salt=hex(random(16)),hash=await passwordHash(password,salt),secret=base32(random(20));
+   stage="setup_save_owner";
    if(existing)await env.DB.prepare("UPDATE admin_users SET email=?,password_salt=?,password_hash=?,totp_secret=?,totp_enabled=0 WHERE id=?").bind(email,salt,hash,secret,id).run();
    else await env.DB.prepare("INSERT INTO admin_users(id,email,password_salt,password_hash,totp_secret,totp_enabled) VALUES(?,?,?,?,?,0)").bind(id,email,salt,hash,secret).run();
+   stage="setup_build_authenticator";
    const otp="otpauth://totp/Everything%20Hub:"+encodeURIComponent(email)+"?secret="+secret+"&issuer=Everything%20Hub&algorithm=SHA1&digits=6&period=30";
    return json({setupPending:true,secret,otpauth:otp},200,headers);
   }
@@ -75,5 +82,5 @@ export default {async fetch(req,env){
   if(path==="/api/admin/sessions"&&req.method==="GET"){const r=await env.DB.prepare("SELECT created_at,expires_at FROM admin_sessions WHERE user_id=? ORDER BY created_at DESC").bind(user.id).all();return json({sessions:r.results||[]},200,headers);}
   if(path==="/api/admin/sessions/revoke"&&req.method==="POST"){const token=getCookie(req,"eh_admin_session");await env.DB.prepare("DELETE FROM admin_sessions WHERE user_id=? AND token_hash<>?").bind(user.id,token?await sha(token):"").run();await audit(env,user.id,"revoke_other_sessions");return json({ok:true},200,headers);}
   return json({error:"Not found"},404,headers);
- }catch(e){return json({error:"Internal server error"},500,headers);}
+ }catch(e){const incident=crypto.randomUUID();console.error("Everything Hub Admin API failure", {incident,stage,path,error:e?.message||String(e)});return json({error:"Internal server error",incident,stage},500,headers);}
 }};
