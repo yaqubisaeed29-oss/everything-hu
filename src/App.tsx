@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { HubProvider, useHub } from './lib/hub';
 import { LocaleProvider } from './lib/locale';
-import { getCategory, getTool } from './lib/tools';
+import { getCategory, getTool, tools as toolCatalog } from './lib/tools';
+import AdminApp from './admin/AdminApp';
 import Layout from './components/Layout';
 import Home from './components/Home';
 import ToolWorkspace from './components/ToolWorkspace';
@@ -19,7 +20,8 @@ function currentPath() {
 }
 
 function RoutedApp() {
-  const [path, setPath] = useState(currentPath); const { addRecent } = useHub(); const reduced = useReducedMotion();
+  const [path, setPath] = useState(currentPath); const [, refreshCatalog] = useState(0); const { addRecent } = useHub(); const reduced = useReducedMotion();
+  useEffect(() => { fetch('/api/public/config').then(r => r.json()).then(data => { for (const item of data.toolOverrides || []) { const tool = toolCatalog.find(t => t.id === item.tool_id); if (tool) { if (item.name) tool.name = item.name; if (item.description) tool.description = item.description; } } const settings = data.siteSettings || {}; const parse = (v: string) => { try { return JSON.parse(v); } catch { return v; } }; const description = settings['seo.description'] ? String(parse(settings['seo.description'])) : ''; if (description) { let meta = document.querySelector('meta[name="description"]'); if (!meta) { meta = document.createElement('meta'); meta.setAttribute('name', 'description'); document.head.appendChild(meta); } meta.setAttribute('content', description); } const ogImage = settings['seo.og_image'] ? String(parse(settings['seo.og_image'])) : ''; if (ogImage) { let meta = document.querySelector('meta[property="og:image"]'); if (!meta) { meta = document.createElement('meta'); meta.setAttribute('property', 'og:image'); document.head.appendChild(meta); } meta.setAttribute('content', ogImage); } const homeTitle = settings['seo.title'] ? String(parse(settings['seo.title'])) : ''; if (homeTitle && currentPath() === '/') document.title = homeTitle; refreshCatalog(v => v + 1); }).catch(() => {}); }, []);
   useEffect(() => {
     const change = () => { if (window.location.hash && !window.location.hash.startsWith('#/')) return; setPath(currentPath()); };
     window.addEventListener('hashchange', change);
@@ -30,6 +32,11 @@ function RoutedApp() {
     };
   }, []);
   useEffect(() => {
+    if (!path.startsWith('/admin')) {
+      const send = (type: string, toolId?: string) => fetch('/api/track', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type, path, toolId }), keepalive: true }).catch(() => {});
+      send('page_view');
+      if (path.startsWith('/tool/')) send('tool_open', decodeURIComponent(path.slice(6)));
+    }
     window.scrollTo({ top: 0, behavior: 'auto' });
     const segments = path.split('/'); let title = 'Everything Hub — Everything You Need. All in One Place.';
     if (segments[1] === 'tool') { const tool = getTool(segments[2]); if (tool) { title = `${tool.name} — Everything Hub`; addRecent(tool.id); } }
@@ -37,6 +44,8 @@ function RoutedApp() {
     else if (path !== '/') { const names: Record<string, string> = { '/tools': 'All Tools', '/categories': 'Categories', '/favorites': 'Your Favorites', '/about': 'About', '/contact': 'Contact', '/feedback': 'Feedback', '/privacy': 'Privacy Policy', '/terms': 'Terms of Service', '/accessibility': 'Accessibility' }; if (names[path]) title = `${names[path]} — Everything Hub`; }
     document.title = title;
   }, [path, addRecent]);
+
+  if (path.startsWith('/admin')) return <AdminApp />;
 
   let page: React.ReactNode;
   if (path === '/') page = <Home />;
