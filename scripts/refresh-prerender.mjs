@@ -149,6 +149,17 @@ const staticPages = [
   { path: '/feedback/', title: 'Feedback — Everything Hub', desc: 'Share suggestions or report an issue with Everything Hub.', hash: '/feedback', priority: '0.4' },
 ];
 
+const FA_STATIC_PAGES = {
+  '/tools/': { title: 'همه ابزارها — همه‌چیز هاب', desc: `همهٔ ${tools.length} ابزار رایگان مرورگری برای فایل، تصویر، نوشتن، ریاضی، برنامه‌نویسی و بهره‌وری روزانه؛ بدون نیاز به حساب کاربری.` },
+  '/categories/': { title: 'دسته‌بندی‌ها — همه‌چیز هاب', desc: `${categories.length} دسته‌بندی منظم از ابزارهای رایگان مرورگری در همه‌چیز هاب.` },
+  '/about/': { title: 'درباره — همه‌چیز هاب', desc: 'دربارهٔ همه‌چیز هاب: یک جعبه‌ابزار سریع، خصوصی و محلی برای همه.' },
+  '/contact/': { title: 'تماس — همه‌چیز هاب', desc: 'با همه‌چیز هاب در تماس باشید؛ پیشنهادها و گزارش‌های شما را می‌شنویم.' },
+  '/privacy/': { title: 'حریم خصوصی — همه‌چیز هاب', desc: 'سیاست حریم خصوصی همه‌چیز هاب؛ داده‌های شما هرگز بارگذاری نمی‌شوند.' },
+  '/terms/': { title: 'شرایط استفاده — همه‌چیز هاب', desc: 'شرایط استفاده از ابزارهای همه‌چیز هاب.' },
+  '/accessibility/': { title: 'دسترس‌پذیری — همه‌چیز هاب', desc: 'استانداردهای دسترس‌پذیری و پشتیبانی صفحه‌کلید در همه‌چیز هاب.' },
+  '/feedback/': { title: 'بازخورد — همه‌چیز هاب', desc: 'پیشنهاد یا گزارش مشکل برای همه‌چیز هاب ارسال کنید.' },
+};
+
 for (const page of staticPages) {
   writeRoute(page.path, buildPage(template, {
     title: page.title,
@@ -162,6 +173,23 @@ for (const page of staticPages) {
     noscriptHtml: `<main style="max-width:780px;margin:0 auto;padding:40px 20px;font-family:Inter,sans-serif;"><h1>${escapeHtml(page.title)}</h1><p>${escapeHtml(page.desc)}</p><p><a href="/">Back to Everything Hub</a></p></main>`,
   }));
   addUrl(page.path, page.priority, 'monthly');
+
+  const faPage = FA_STATIC_PAGES[page.path];
+  if (faPage) {
+    const faPath = `/fa${page.path}`;
+    writeRoute(faPath, buildPage(template, {
+      title: faPage.title,
+      description: faPage.desc,
+      canonicalPath: faPath,
+      altEnPath: page.path,
+      altFaPath: faPath,
+      lang: 'fa',
+      dir: 'rtl',
+      hashRoute: page.hash,
+      noscriptHtml: `<main style="max-width:780px;margin:0 auto;padding:40px 20px;font-family:Vazirmatn,sans-serif;direction:rtl;"><h1>${escapeHtml(faPage.title)}</h1><p>${escapeHtml(faPage.desc)}</p><p><a href="/fa/">بازگشت به همه‌چیز هاب</a></p></main>`,
+    }));
+    addUrl(faPath, Math.max(0.1, parseFloat(page.priority) - 0.1).toFixed(1), 'monthly');
+  }
 }
 
 // Categories (EN + FA)

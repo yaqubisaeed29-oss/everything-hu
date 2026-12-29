@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "vite build && node scripts/refresh-prerender.mjs",
     "preview": "vite preview",
-    "refresh-prerender": "node scripts/refresh-prerender.mjs"
+    "refresh-prerender": "node scripts/refresh-prerender.mjs",
+    "test": "node scripts/test-tools.mjs"
   },
   "dependencies": {
     "clsx": "2.1.1",
