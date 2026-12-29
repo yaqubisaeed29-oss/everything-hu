@@ -103,5 +103,6 @@ export function CategoryCard({ category }: { category: Category }) {
 
 export function Stat({ label, value, detail }: { label: string; value: ReactNode; detail?: string }) {
   const { t } = useLocale();
-  return <div className="rounded-2xl bg-slate-50 p-4 dark:bg-white/[.045]"><p className="text-xs font-medium text-slate-500 dark:text-slate-400">{t(label)}</p><p className="mt-1.5 break-words text-xl font-bold tracking-tight text-slate-900 tabular-nums dark:text-white">{value}</p>{detail && <p className="mt-1 text-xs text-slate-400">{t(detail)}</p>}</div>;
+  const displayValue = typeof value === 'string' || typeof value === 'number' ? t(String(value)) : value;
+  return <div className="rounded-2xl bg-slate-50 p-4 dark:bg-white/[.045]"><p className="text-xs font-medium text-slate-500 dark:text-slate-400">{t(label)}</p><p className="mt-1.5 break-words text-xl font-bold tracking-tight text-slate-900 tabular-nums dark:text-white">{displayValue}</p>{detail && <p className="mt-1 text-xs text-slate-400">{t(detail)}</p>}</div>;
 }

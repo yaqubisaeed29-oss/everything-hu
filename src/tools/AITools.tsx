@@ -6,7 +6,7 @@ import { downloadText } from '../lib/utils';
 
 const wordsOf = (text: string) => text.match(/[\p{L}\p{N}]+(?:['’\-][\p{L}\p{N}]+)*/gu) || [];
 const common = new Set('a an the and or but if while of to in on at by for from with without into over under after before is are was were be been being am as it its this that these those there here i you he she we they them his her their our your my me us not no do does did done have has had having can could will would should may might must than then so such very more most other some any each all both few own same too only just about between through during'.split(' '));
-const sentencesOf = (text: string) => text.replace(/\s+/g, ' ').match(/[^.!?]+[.!?]+|[^.!?]+$/g)?.map((sentence) => sentence.trim()).filter(Boolean) || [];
+const sentencesOf = (text: string) => text.replace(/\s+/g, ' ').match(/[^.!?؟۔]+[.!?؟۔]+|[^.!?؟۔]+$/g)?.map((sentence) => sentence.trim()).filter(Boolean) || [];
 
 export function SmartSummarizer() {
   const [text, setText] = useLocalStorage('writing-text', ''); const [count, setCount] = useState(3); const [style, setStyle] = useState<'paragraph' | 'bullets'>('paragraph'); const [summary, setSummary] = useState(''); const [selectedCount, setSelectedCount] = useState(0); const [error, setError] = useState('');
@@ -25,7 +25,9 @@ export function SmartSummarizer() {
 }
 
 function syllables(word: string) {
-  let value = word.toLocaleLowerCase().replace(/[^\p{L}]/gu, ''); if (!value) return 0; if (value.length <= 3) return 1;
+  let value = word.toLocaleLowerCase().replace(/[^\p{L}]/gu, ''); if (!value) return 0;
+  if (/[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/.test(value)) { const groups = value.replace(/\u200C/g, ' ').match(/[\u0627\u0622\u0647\u0648\u06CC\u064A\u0649\u0629]+/gu); return Math.max(1, groups?.length || 1); }
+  if (value.length <= 3) return 1;
   value = value.replace(/(?:[^laeiouy]e|ed|es)$/, '').replace(/^y/, '');
   return Math.max(1, value.match(/[aeiouy]{1,2}/g)?.length || 1);
 }

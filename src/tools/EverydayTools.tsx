@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import { ArrowLeftRight, Delete, Download, History, RefreshCw, ShieldCheck, Wifi } from 'lucide-react';
 import { Button, CopyButton, Field, Input, Notice, Panel, Select, Stat, Textarea, Toggle } from '../components/ui';
 import { useHub } from '../lib/hub';
+import { useLocale } from '../lib/locale';
 import { useLocalStorage } from '../lib/hooks';
 import { clampNumber, cx, todayISO } from '../lib/utils';
 
@@ -127,6 +128,8 @@ function exactAge(from: Date, to: Date) {
 }
 
 export function AgeCalculator() {
+  const { language } = useLocale();
+  const locale = language === 'fa' ? 'fa-IR' : 'en-US';
   const [birth, setBirth] = useState('1995-01-01');
   const [asOf, setAsOf] = useState(todayISO());
   const data = useMemo(() => {
@@ -141,7 +144,7 @@ export function AgeCalculator() {
     if (next.getMonth() !== start.getMonth()) next = new Date(next.getFullYear(), start.getMonth() + 1, 0, 12);
     return { age, totalDays, next, untilNext: Math.ceil((next.getTime() - end.getTime()) / 86400000), error: '' };
   }, [birth, asOf]);
-  return <div className="space-y-6"><Panel><div className="grid gap-5 sm:grid-cols-2"><Field label="Date of birth"><Input type="date" value={birth} max={asOf} onChange={(event) => setBirth(event.target.value)} /></Field><Field label="Age on date" hint="Defaults to today"><Input type="date" value={asOf} onChange={(event) => setAsOf(event.target.value)} /></Field></div></Panel>{data.error ? <Notice tone="error">{data.error}</Notice> : <><div className="grid grid-cols-3 gap-3"><Stat label="Years" value={data.age!.years} /><Stat label="Months" value={data.age!.months} /><Stat label="Days" value={data.age!.days} /></div><Panel><div className="grid gap-5 sm:grid-cols-3"><div><p className="text-xs font-semibold uppercase tracking-wider text-slate-400">Total time alive</p><p className="mt-2 text-lg font-bold dark:text-white">{data.totalDays!.toLocaleString()} days</p><p className="mt-1 text-sm text-slate-500">about {(data.totalDays! * 24).toLocaleString()} hours</p></div><div><p className="text-xs font-semibold uppercase tracking-wider text-slate-400">Next birthday</p><p className="mt-2 text-lg font-bold dark:text-white">{data.next!.toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}</p><p className="mt-1 text-sm text-slate-500">{data.untilNext} days to go</p></div><div><p className="text-xs font-semibold uppercase tracking-wider text-slate-400">In weeks</p><p className="mt-2 text-lg font-bold dark:text-white">{Math.floor(data.totalDays! / 7).toLocaleString()} weeks</p><p className="mt-1 text-sm text-slate-500">{data.totalDays! % 7} additional days</p></div></div></Panel></>}</div>;
+  return <div className="space-y-6"><Panel><div className="grid gap-5 sm:grid-cols-2"><Field label="Date of birth"><Input type="date" value={birth} max={asOf} onChange={(event) => setBirth(event.target.value)} /></Field><Field label="Age on date" hint="Defaults to today"><Input type="date" value={asOf} onChange={(event) => setAsOf(event.target.value)} /></Field></div></Panel>{data.error ? <Notice tone="error">{data.error}</Notice> : <><div className="grid grid-cols-3 gap-3"><Stat label="Years" value={data.age!.years} /><Stat label="Months" value={data.age!.months} /><Stat label="Days" value={data.age!.days} /></div><Panel><div className="grid gap-5 sm:grid-cols-3"><div><p className="text-xs font-semibold uppercase tracking-wider text-slate-400">Total time alive</p><p className="mt-2 text-lg font-bold dark:text-white">{data.totalDays!.toLocaleString()} days</p><p className="mt-1 text-sm text-slate-500">about {(data.totalDays! * 24).toLocaleString()} hours</p></div><div><p className="text-xs font-semibold uppercase tracking-wider text-slate-400">Next birthday</p><p className="mt-2 text-lg font-bold dark:text-white">{data.next!.toLocaleDateString(locale, { month: 'long', day: 'numeric', year: 'numeric' })}</p><p className="mt-1 text-sm text-slate-500">{data.untilNext} days to go</p></div><div><p className="text-xs font-semibold uppercase tracking-wider text-slate-400">In weeks</p><p className="mt-2 text-lg font-bold dark:text-white">{Math.floor(data.totalDays! / 7).toLocaleString()} weeks</p><p className="mt-1 text-sm text-slate-500">{data.totalDays! % 7} additional days</p></div></div></Panel></>}</div>;
 }
 
 function utcDay(value: string) { const [year, month, day] = value.split('-').map(Number); return Date.UTC(year, month - 1, day); }
@@ -178,12 +181,14 @@ function convertTemperature(value: number, from: string, to: string) {
   return to === 'Fahrenheit' ? celsius * 9 / 5 + 32 : to === 'Kelvin' ? celsius + 273.15 : celsius;
 }
 export function UnitConverter() {
+  const { language } = useLocale();
+  const locale = language === 'fa' ? 'fa-IR' : 'en-US';
   const [group, setGroup] = useState('Length'); const [from, setFrom] = useState('Kilometer'); const [to, setTo] = useState('Mile'); const [amount, setAmount] = useState('1'); const [precision, setPrecision] = useState(6);
   const units = Object.keys(unitGroups[group].units);
   const changeGroup = (next: string) => { const nextUnits = Object.keys(unitGroups[next].units); setGroup(next); setFrom(nextUnits[0]); setTo(nextUnits[1] || nextUnits[0]); };
   const numeric = Number(amount);
   const converted = amount.trim() && Number.isFinite(numeric) ? group === 'Temperature' ? convertTemperature(numeric, from, to) : numeric * unitGroups[group].units[from].factor / unitGroups[group].units[to].factor : NaN;
-  const display = Number.isFinite(converted) ? Number(converted.toPrecision(clampNumber(precision, 2, 12))).toLocaleString(undefined, { maximumSignificantDigits: precision, useGrouping: true }) : '—';
+  const display = Number.isFinite(converted) ? Number(converted.toPrecision(clampNumber(precision, 2, 12))).toLocaleString(locale, { maximumSignificantDigits: precision, useGrouping: true }) : '—';
   return <div className="space-y-6"><Panel><div className="mb-6 flex gap-2 overflow-x-auto pb-2" role="tablist" aria-label="Measurement type">{Object.keys(unitGroups).map((name) => <button role="tab" aria-selected={group === name} key={name} onClick={() => changeGroup(name)} className={cx('shrink-0 rounded-xl px-4 py-2 text-sm font-semibold transition', group === name ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-white/[.06] dark:text-slate-300 dark:hover:bg-white/10')}>{name}</button>)}</div><div className="grid items-end gap-4 md:grid-cols-[1fr_1fr_auto_1fr]"><Field label="Value"><Input type="number" value={amount} onChange={(event) => setAmount(event.target.value)} className="text-lg font-semibold" /></Field><Field label="From"><Select value={from} onChange={(event) => setFrom(event.target.value)}>{units.map((unit) => <option key={unit}>{unit}</option>)}</Select></Field><Button variant="secondary" onClick={() => { setFrom(to); setTo(from); }} aria-label="Swap units"><ArrowLeftRight className="h-4 w-4" /></Button><Field label="To"><Select value={to} onChange={(event) => setTo(event.target.value)}>{units.map((unit) => <option key={unit}>{unit}</option>)}</Select></Field></div><div className="mt-7 rounded-2xl bg-indigo-50 px-5 py-6 dark:bg-indigo-400/10"><p className="text-sm font-medium text-indigo-700 dark:text-indigo-300">{amount || 0} {unitGroups[group].units[from].symbol} equals</p><p className="mt-1 break-words text-3xl font-bold tracking-tight text-indigo-950 dark:text-white sm:text-4xl">{display} <span className="text-xl font-semibold">{unitGroups[group].units[to].symbol}</span></p></div><div className="mt-5 flex items-center gap-4"><Field label="Precision" className="w-40"><Select value={precision} onChange={(event) => setPrecision(Number(event.target.value))}>{[3, 4, 6, 8, 10].map((value) => <option key={value} value={value}>{value} significant digits</option>)}</Select></Field><CopyButton className="mt-7" text={Number.isFinite(converted) ? `${display} ${unitGroups[group].units[to].symbol}` : ''} /></div></Panel><Notice tone="info">Conversions use internationally recognized definitions. Data units include both decimal (KB) and binary (KiB) standards.</Notice></div>;
 }
 
@@ -194,10 +199,15 @@ export function CurrencyConverter() {
   const [data, setData] = useState<RateData>(cached || { rates: offlineRates, timestamp: Date.UTC(2024, 4, 1), source: 'Built-in offline reference (May 2024)', live: false });
   const [loading, setLoading] = useState(false); const [message, setMessage] = useState(''); const [amount, setAmount] = useState('100'); const [from, setFrom] = useState('USD'); const [to, setTo] = useState('EUR');
   const { toast } = useHub();
+  const { language } = useLocale();
+  const locale = language === 'fa' ? 'fa-IR' : 'en-US';
+  const refreshRan = useRef(false);
   const refresh = useCallback(async (quiet = false) => {
     setLoading(true); setMessage('');
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 10000);
     try {
-      const response = await fetch('https://open.er-api.com/v6/latest/USD');
+      const response = await fetch('https://open.er-api.com/v6/latest/USD', { signal: controller.signal });
       if (!response.ok) throw new Error('Rate service unavailable');
       const json = await response.json();
       if (json.result !== 'success' || !json.rates) throw new Error('Unexpected rate response');
@@ -206,11 +216,14 @@ export function CurrencyConverter() {
     } catch {
       setMessage('Live rates could not be reached. Showing the last saved rates or the dated offline reference below.');
       if (!quiet) toast('Using available offline rates', 'info');
-    } finally { setLoading(false); }
+    } finally {
+      window.clearTimeout(timeout);
+      setLoading(false);
+    }
   }, [setCached, toast]);
-  useEffect(() => { if (!cached || Date.now() - cached.timestamp > 21600000) void refresh(true); }, []); // Refresh stale rates once on entry.
+  useEffect(() => { if (refreshRan.current) return; refreshRan.current = true; if (!cached || Date.now() - cached.timestamp > 21600000) void refresh(true); }, []); // Refresh stale rates once on entry.
   const currencies = Object.keys(data.rates).sort(); const numeric = Number(amount); const result = Number.isFinite(numeric) ? numeric / data.rates[from] * data.rates[to] : NaN;
-  return <div className="space-y-6"><Panel><div className="mb-6 flex flex-col gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:flex-row sm:items-center dark:border-white/10 dark:bg-white/[.04]"><span className={cx('mt-1 h-2.5 w-2.5 shrink-0 rounded-full sm:mt-0', data.live ? 'bg-emerald-500' : 'bg-amber-500')} /><div className="flex-1"><p className="text-sm font-semibold text-slate-800 dark:text-slate-100">{data.live ? 'Latest available market rates' : 'Offline reference rates'}</p><p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{data.source} · Updated {new Date(data.timestamp).toLocaleString()}</p></div><Button size="sm" variant="secondary" loading={loading} onClick={() => void refresh()}><RefreshCw className="h-4 w-4" /> Refresh rates</Button></div>{message && <Notice tone="warning" className="mb-5">{message}</Notice>}<div className="grid items-end gap-4 md:grid-cols-[1fr_1fr_auto_1fr]"><Field label="Amount"><Input type="number" min="0" value={amount} onChange={(event) => setAmount(event.target.value)} className="text-lg font-semibold" /></Field><Field label="From"><Select value={from} onChange={(event) => setFrom(event.target.value)}>{currencies.map((currency) => <option key={currency}>{currency}</option>)}</Select></Field><Button variant="secondary" onClick={() => { setFrom(to); setTo(from); }} aria-label="Swap currencies"><ArrowLeftRight className="h-4 w-4" /></Button><Field label="To"><Select value={to} onChange={(event) => setTo(event.target.value)}>{currencies.map((currency) => <option key={currency}>{currency}</option>)}</Select></Field></div><div className="mt-7 rounded-2xl bg-indigo-50 p-6 dark:bg-indigo-400/10"><p className="text-sm font-medium text-indigo-700 dark:text-indigo-300">{amount || 0} {from} =</p><p className="mt-1 text-4xl font-bold tracking-tight text-indigo-950 dark:text-white">{Number.isFinite(result) ? result.toLocaleString(undefined, { maximumFractionDigits: 2 }) : '—'} <span className="text-xl">{to}</span></p><p className="mt-2 text-xs text-indigo-600 dark:text-indigo-300">1 {from} = {(data.rates[to] / data.rates[from]).toFixed(6)} {to}</p></div></Panel><Notice tone="info">Rates are for general information, not financial advice. Banks and payment providers may apply different rates and fees.</Notice></div>;
+  return <div className="space-y-6"><Panel><div className="mb-6 flex flex-col gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:flex-row sm:items-center dark:border-white/10 dark:bg-white/[.04]"><span className={cx('mt-1 h-2.5 w-2.5 shrink-0 rounded-full sm:mt-0', data.live ? 'bg-emerald-500' : 'bg-amber-500')} /><div className="flex-1"><p className="text-sm font-semibold text-slate-800 dark:text-slate-100">{data.live ? 'Latest available market rates' : 'Offline reference rates'}</p><p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{data.source} · Updated {new Date(data.timestamp).toLocaleString(locale)}</p></div><Button size="sm" variant="secondary" loading={loading} onClick={() => void refresh()}><RefreshCw className="h-4 w-4" /> Refresh rates</Button></div>{message && <Notice tone="warning" className="mb-5">{message}</Notice>}<div className="grid items-end gap-4 md:grid-cols-[1fr_1fr_auto_1fr]"><Field label="Amount"><Input type="number" min="0" value={amount} onChange={(event) => setAmount(event.target.value)} className="text-lg font-semibold" /></Field><Field label="From"><Select value={from} onChange={(event) => setFrom(event.target.value)}>{currencies.map((currency) => <option key={currency}>{currency}</option>)}</Select></Field><Button variant="secondary" onClick={() => { setFrom(to); setTo(from); }} aria-label="Swap currencies"><ArrowLeftRight className="h-4 w-4" /></Button><Field label="To"><Select value={to} onChange={(event) => setTo(event.target.value)}>{currencies.map((currency) => <option key={currency}>{currency}</option>)}</Select></Field></div><div className="mt-7 rounded-2xl bg-indigo-50 p-6 dark:bg-indigo-400/10"><p className="text-sm font-medium text-indigo-700 dark:text-indigo-300">{amount || 0} {from} =</p><p className="mt-1 text-4xl font-bold tracking-tight text-indigo-950 dark:text-white">{Number.isFinite(result) ? result.toLocaleString(locale, { maximumFractionDigits: 2 }) : '—'} <span className="text-xl">{to}</span></p><p className="mt-2 text-xs text-indigo-600 dark:text-indigo-300">1 {from} = {(data.rates[to] / data.rates[from]).toFixed(6)} {to}</p></div></Panel><Notice tone="info">Rates are for general information, not financial advice. Banks and payment providers may apply different rates and fees.</Notice></div>;
 }
 
 export function QRCodeGenerator() {

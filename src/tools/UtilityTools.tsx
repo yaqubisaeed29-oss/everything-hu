@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeftRight, CheckCircle2, Globe, RefreshCw, Search, Trash2, XCircle } from 'lucide-react';
 import { Button, CopyButton, Field, Input, Notice, Panel, Select, Stat, Textarea } from '../components/ui';
+import { useLocale } from '../lib/locale';
 
 /* Tool 36 — SEO Meta Checker */
 interface SeoCheck { label: string; ok: boolean; detail: string }
@@ -37,15 +38,23 @@ export function SEOMetaChecker() {
   const fetchUrl = async () => {
     const trimmed = url.trim();
     if (!trimmed) return;
+    const target = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+    try { new URL(target); } catch { setError('Enter a valid website URL, for example https://example.com.'); return; }
     setLoading(true); setError(''); setChecks(null);
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 12000);
     try {
-      const res = await fetch(trimmed);
+      const res = await fetch(target, { signal: controller.signal, credentials: 'omit', redirect: 'follow' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const text = await res.text();
       setHtml(text);
       analyzeHtml(text);
-    } catch {
-      setError('Direct browser fetch was blocked by CORS on the target site. Paste the page HTML below to run a complete local SEO check.');
+    } catch (caught) {
+      if (caught instanceof DOMException && caught.name === 'AbortError') setError('The request timed out after 12 seconds. Try pasting the page HTML instead.');
+      else if (caught instanceof Error && caught.message.startsWith('HTTP ')) setError('The server returned an error. Try pasting the page HTML instead.');
+      else setError('Direct browser fetch was blocked by CORS on the target site. Paste the page HTML below to run a complete local SEO check.');
     } finally {
+      window.clearTimeout(timeout);
       setLoading(false);
     }
   };
@@ -163,7 +172,7 @@ export function RandomNameGenerator() {
     setNames([...pool]);
   };
 
-  useEffect(() => { generate(); }, [category]);
+  useEffect(() => { generate(); }, [category, count]);
 
   return (
     <div className="space-y-5">
@@ -212,35 +221,28 @@ const PASSAGES: Record<string, Record<string, string>> = {
 };
 
 export function TypingSpeedTest() {
-  const [lang, setLang] = useState<'en' | 'fa'>('en');
+  const { language } = useLocale();
+  const [lang, setLang] = useState<'en' | 'fa'>(() => (language === 'fa' ? 'fa' : 'en'));
   const [diff, setDiff] = useState<'easy' | 'medium' | 'hard'>('medium');
   const [duration, setDuration] = useState(60);
   const [timeLeft, setTimeLeft] = useState(60);
   const [running, setRunning] = useState(false);
   const [finished, setFinished] = useState(false);
   const [typed, setTyped] = useState('');
-  const timerRef = useRef<number | null>(null);
-
   const target = PASSAGES[lang][diff];
 
   useEffect(() => {
     if (!running) return;
-    timerRef.current = window.setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          setRunning(false);
-          setFinished(true);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => { if (timerRef.current) window.clearInterval(timerRef.current); };
+    const id = window.setInterval(() => setTimeLeft((prev) => Math.max(0, prev - 1)), 1000);
+    return () => window.clearInterval(id);
   }, [running]);
+
+  useEffect(() => {
+    if (running && timeLeft === 0) { setRunning(false); setFinished(true); }
+  }, [running, timeLeft]);
 
   const reset = (newDur = duration) => {
     setRunning(false); setFinished(false); setTyped(''); setTimeLeft(newDur);
-    if (timerRef.current) window.clearInterval(timerRef.current);
   };
 
   const handleChange = (val: string) => {

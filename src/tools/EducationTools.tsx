@@ -45,7 +45,7 @@ const quizWords = (text: string) => text.match(/[\p{L}\p{N}][\p{L}\p{N}'’-]{3,
 export function QuizGenerator() {
   const [source, setSource] = useLocalStorage('quiz-source', ''); const [questions, setQuestions] = useLocalStorage<Question[]>('generated-quiz', []); const [count, setCount] = useState(6); const [type, setType] = useState<'mixed' | QuestionType>('mixed'); const [stage, setStage] = useState<'build' | 'take' | 'results'>('build'); const [index, setIndex] = useState(0); const [answers, setAnswers] = useState<Record<string, string>>({}); const [input, setInput] = useState(''); const [error, setError] = useState(''); const [editing, setEditing] = useState(false);
   const generate = () => {
-    setError(''); const sentences = source.replace(/\s+/g, ' ').match(/[^.!?]+[.!?]+/g)?.map((item) => item.trim()).filter((item) => quizWords(item).length >= 4 && item.length > 45) || [];
+    setError(''); const sentences = source.replace(/\s+/g, ' ').match(/[^.!?؟۔]+[.!?؟۔]+/g)?.map((item) => item.trim()).filter((item) => quizWords(item).length >= 4 && item.length > 45) || [];
     if (sentences.length < 1) { setError('Add at least one complete, informative sentence (45+ characters) with a final period.'); return; }
     const vocabulary = [...new Set(quizWords(source).map((word) => word.replace(/^\W+|\W+$/g, '')).filter((word) => word.length > 4))]; const generated: Question[] = []; const used = new Set<string>();
     const shuffledSentences = [...sentences].sort(() => Math.random() - .5);

@@ -1,4 +1,0 @@
-User-agent: *
-Allow: /
-
-Sitemap: https://sparkly-otter-beea7f.netlify.app/sitemap.xml

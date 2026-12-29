@@ -3,8 +3,8 @@
 // works reliably on Cloudflare Pages CI.
 //
 // Outputs:
-//   - dist/tool/<id>/index.html          (29 English tool pages)
-//   - dist/fa/tool/<id>/index.html       (29 Persian tool pages)
+//   - dist/tool/<id>/index.html          (English tool pages)
+//   - dist/fa/tool/<id>/index.html       (Persian tool pages)
 //   - dist/category/<id>/index.html      (10 English category pages)
 //   - dist/fa/category/<id>/index.html   (10 Persian category pages)
 //   - dist/fa/index.html                 (Persian homepage)
@@ -58,10 +58,17 @@ function parsePersianMap(varName) {
   const block = src.match(new RegExp(`export const ${varName}[^=]*= \\{([\\s\\S]*?)\\n\\};`));
   const map = {};
   if (!block) return map;
-  const re = /'([^']+)'\s*:\s*\{\s*name:\s*'([^']+)',\s*description:\s*'([^']+)'/g;
+  // Inline object entries:  key: { name: '...', description: '...' }
+  // Keys may be quoted ('pdf-merger') or bare (productivity).
+  const reInline = /(?:'([^']+)'|([A-Za-z][\w-]*))\s*:\s*\{\s*name:\s*'([^']+)',\s*description:\s*'([^']+)'/g;
   let m;
-  while ((m = re.exec(block[1])) !== null) {
-    map[m[1]] = { name: m[2], description: m[3] };
+  while ((m = reInline.exec(block[1])) !== null) {
+    map[m[1] || m[2]] = { name: m[3], description: m[4] };
+  }
+  // Helper entries:  key: nameDesc('...', '...', '...')
+  const reHelper = /(?:'([^']+)'|([A-Za-z][\w-]*))\s*:\s*nameDesc\(\s*'([^']+)',\s*'([^']+)'/g;
+  while ((m = reHelper.exec(block[1])) !== null) {
+    map[m[1] || m[2]] = { name: m[3], description: m[4] };
   }
   return map;
 }
@@ -126,7 +133,7 @@ writeRoute('/fa', buildPage(template, {
   lang: 'fa',
   dir: 'rtl',
   hashRoute: '/',
-  noscriptHtml: `<main style="max-width:780px;margin:0 auto;padding:40px 20px;font-family:Vazirmatn,sans-serif;direction:rtl;"><h1>همه‌چیز هاب</h1><p>۲۹ ابزار رایگان برای کار، تحصیل و زندگی روزمره بدون نیاز به حساب کاربری.</p></main>`,
+  noscriptHtml: `<main style="max-width:780px;margin:0 auto;padding:40px 20px;font-family:Vazirmatn,sans-serif;direction:rtl;"><h1>همه‌چیز هاب</h1><p>${String(tools.length).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)])} ابزار رایگان برای کار، تحصیل و زندگی روزمره بدون نیاز به حساب کاربری.</p></main>`,
 }));
 addUrl('/fa/', '0.9', 'weekly');
 
