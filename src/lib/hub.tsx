@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { AnimatePresence, motion } from 'framer-motion';
 import { CheckCircle2, Info, X, XCircle } from 'lucide-react';
 import { useLocalStorage } from './hooks';
+import { useLocale } from './locale';
 
 interface RecentItem { id: string; usedAt: number }
 interface Toast { id: number; message: string; tone: 'success' | 'info' | 'error' }
@@ -26,6 +27,7 @@ export function HubProvider({ children }: { children: ReactNode }) {
   const [theme, setTheme] = useLocalStorage<'light' | 'dark'>('theme', window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
   const [searchOpen, setSearchOpen] = useState(false);
   const [toasts, setToasts] = useState<Toast[]>([]);
+  const { t } = useLocale();
 
   const toast = useCallback((message: string, tone: Toast['tone'] = 'success') => {
     const id = Date.now() + Math.random();
@@ -82,7 +84,7 @@ export function HubProvider({ children }: { children: ReactNode }) {
             return (
               <motion.div key={item.id} initial={{ opacity: 0, y: 14, scale: .97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, x: 20 }} className="pointer-events-auto flex w-full items-center gap-3 rounded-2xl border border-slate-200/80 bg-white/95 px-4 py-3 text-sm font-medium text-slate-800 shadow-xl shadow-slate-950/10 backdrop-blur-xl dark:border-white/10 dark:bg-slate-900/95 dark:text-slate-100">
                 <Icon className={`h-5 w-5 shrink-0 ${item.tone === 'success' ? 'text-emerald-500' : item.tone === 'error' ? 'text-rose-500' : 'text-indigo-500'}`} />
-                <span className="flex-1">{item.message}</span>
+                <span className="flex-1">{t(item.message)}</span>
                 <button onClick={() => setToasts((current) => current.filter((toastItem) => toastItem.id !== item.id))} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-white" aria-label="Dismiss notification"><X className="h-4 w-4" /></button>
               </motion.div>
             );

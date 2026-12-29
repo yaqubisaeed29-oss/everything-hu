@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Copy, Download, Eye, Layers, Lock, Monitor, Palette, Plus, Shuffle, Smartphone, Tablet, Trash2, Upload, Laptop, Image as ImageIcon } from 'lucide-react';
 import { Button, CopyButton, Field, Input, Notice, Panel, Select } from '../components/ui';
+import { canvasToBlob, downloadBlob } from '../lib/utils';
 
 function rgbToHex(r: number, g: number, b: number) {
   return '#' + [r, g, b].map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
@@ -33,12 +34,20 @@ function hslToHex(h: number, s: number, l: number) {
   return rgbToHex(255 * f(0), 255 * f(8), 255 * f(4));
 }
 
-function downloadBlob(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url; a.download = filename;
-  document.body.appendChild(a); a.click(); a.remove();
-  URL.revokeObjectURL(url);
+const MAX_IMAGE_BYTES = 25 * 1024 * 1024;
+const tooLargeImage = (file: File) => file.size > MAX_IMAGE_BYTES;
+
+// ctx.roundRect is unavailable in some older browsers; fall back to arcTo.
+function traceRoundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  const radius = Math.max(0, Math.min(r, w / 2, h / 2));
+  ctx.beginPath();
+  if (typeof ctx.roundRect === 'function') { ctx.roundRect(x, y, w, h, radius); return; }
+  ctx.moveTo(x + radius, y);
+  ctx.lineTo(x + w - radius, y); ctx.arcTo(x + w, y, x + w, y + radius, radius);
+  ctx.lineTo(x + w, y + h - radius); ctx.arcTo(x + w, y + h, x + w - radius, y + h, radius);
+  ctx.lineTo(x + radius, y + h); ctx.arcTo(x, y + h, x, y + h - radius, radius);
+  ctx.lineTo(x, y + radius); ctx.arcTo(x, y, x + radius, y, radius);
+  ctx.closePath();
 }
 
 /* Tool 30 — Background Remover (honest client-side color-key/thresholding) */
@@ -58,6 +67,7 @@ export function BackgroundRemover() {
   const onFile = (file?: File) => {
     if (!file) return;
     if (!file.type.startsWith('image/')) { setError('Please upload a valid image file (PNG, JPG, WebP).'); return; }
+    if (tooLargeImage(file)) { setError('This image is too large. Choose one smaller than 25 MB.'); return; }
     setError('');
     if (srcUrl) URL.revokeObjectURL(srcUrl);
     const url = URL.createObjectURL(file);
@@ -179,6 +189,7 @@ export function ColorPaletteGenerator() {
   const [locked, setLocked] = useState<boolean[]>([false, false, false, false, false]);
   const [harmony, setHarmony] = useState<'random' | 'analogous' | 'complementary' | 'triadic' | 'mono'>('analogous');
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
+  const [fileError, setFileError] = useState('');
 
   const generate = () => {
     const baseHue = Math.floor(Math.random() * 360);
@@ -195,7 +206,10 @@ export function ColorPaletteGenerator() {
   };
 
   const extractFromImage = (file?: File) => {
-    if (!file || !file.type.startsWith('image/')) return;
+    if (!file) return;
+    if (!file.type.startsWith('image/')) { setFileError('Please choose a valid image file.'); return; }
+    if (tooLargeImage(file)) { setFileError('This image is too large. Choose one smaller than 25 MB.'); return; }
+    setFileError('');
     const url = URL.createObjectURL(file);
     const img = new Image();
     img.onload = () => {
@@ -222,6 +236,16 @@ export function ColorPaletteGenerator() {
     img.src = url;
   };
 
+  const copyColor = async (hex: string, i: number) => {
+    try { await navigator.clipboard.writeText(hex); }
+    catch {
+      const area = document.createElement('textarea');
+      area.value = hex; area.style.position = 'fixed'; area.style.opacity = '0';
+      document.body.appendChild(area); area.select(); document.execCommand('copy'); area.remove();
+    }
+    setCopiedIdx(i); window.setTimeout(() => setCopiedIdx(null), 1200);
+  };
+
   const cssVars = `:root {\n${colors.map((c, i) => `  --color-${i + 1}: ${c};`).join('\n')}\n}`;
 
   const exportPng = () => {
@@ -244,6 +268,7 @@ export function ColorPaletteGenerator() {
 
   return (
     <div className="space-y-5">
+      {fileError && <Notice tone="error">{fileError}</Notice>}
       <Panel className="flex flex-wrap items-end gap-3">
         <Field label="Harmony rule">
           <Select value={harmony} onChange={(e) => setHarmony(e.target.value as typeof harmony)}>
@@ -275,7 +300,7 @@ export function ColorPaletteGenerator() {
               <div className="space-y-1.5 p-3 text-xs">
                 <div className="flex items-center justify-between">
                   <span className="font-mono font-bold uppercase dark:text-white">{hex}</span>
-                  <button onClick={() => { navigator.clipboard.writeText(hex); setCopiedIdx(i); setTimeout(() => setCopiedIdx(null), 1200); }} className="text-indigo-600 dark:text-indigo-400">
+                  <button onClick={() => void copyColor(hex, i)} className="text-indigo-600 dark:text-indigo-400" aria-label="Copy">
                     {copiedIdx === i ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                   </button>
                 </div>
@@ -305,12 +330,16 @@ export function ScreenshotMockup() {
   const [padding, setPadding] = useState(48);
   const [radius, setRadius] = useState(14);
   const [shadow, setShadow] = useState(30);
+  const [fileError, setFileError] = useState('');
   const previewRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => () => { if (imgUrl) URL.revokeObjectURL(imgUrl); }, [imgUrl]);
 
   const onFile = (file?: File) => {
-    if (!file || !file.type.startsWith('image/')) return;
+    if (!file) return;
+    if (!file.type.startsWith('image/')) { setFileError('Please choose a valid image file.'); return; }
+    if (tooLargeImage(file)) { setFileError('This image is too large. Choose one smaller than 25 MB.'); return; }
+    setFileError('');
     if (imgUrl) URL.revokeObjectURL(imgUrl);
     setImgUrl(URL.createObjectURL(file));
   };
@@ -347,8 +376,7 @@ export function ScreenshotMockup() {
       ctx.fill();
       if (img) {
         ctx.save();
-        ctx.beginPath();
-        ctx.roundRect(x, y, w, h, radius);
+        traceRoundRect(ctx, x, y, w, h, radius);
         ctx.clip();
         const scale = Math.max(w / img.naturalWidth, h / img.naturalHeight);
         const dw = img.naturalWidth * scale;
@@ -369,6 +397,7 @@ export function ScreenshotMockup() {
   return (
     <div className="grid gap-6 lg:grid-cols-[320px_1fr]">
       <Panel className="space-y-4">
+        {fileError && <Notice tone="error">{fileError}</Notice>}
         <label className="flex cursor-pointer flex-col items-center rounded-2xl border-2 border-dashed border-slate-200 p-5 text-center hover:border-indigo-400 dark:border-white/15">
           <Upload className="h-6 w-6 text-indigo-500" />
           <span className="mt-2 text-sm font-semibold dark:text-white">Upload screenshot</span>
@@ -415,24 +444,123 @@ export function ScreenshotMockup() {
   );
 }
 
-/* Tool 33 — PDF to Image Converter (honest client-side status + fallback) */
+/* Tool 33 — PDF to Image Converter (real client-side rendering via PDF.js) */
+interface PdfPageView { page: number; blob: Blob; url: string }
+interface PdfViewportLike { width: number; height: number }
+interface PdfPageLike {
+  getViewport: (args: { scale: number }) => PdfViewportLike;
+  render: (args: { canvasContext: CanvasRenderingContext2D; viewport: PdfViewportLike }) => { promise: Promise<void> };
+}
+interface PdfDocumentLike { numPages: number; getPage: (pageNumber: number) => Promise<PdfPageLike> }
+interface PdfJsLike {
+  GlobalWorkerOptions: { workerSrc: string };
+  getDocument: (args: { data: ArrayBuffer }) => { promise: Promise<PdfDocumentLike> };
+}
+const PDFJS_MODULE_URL = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.mjs';
+const PDFJS_WORKER_URL = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.mjs';
+const MAX_PDF_BYTES = 50 * 1024 * 1024;
+const MAX_PDF_PAGES = 50;
+
+async function loadPdfJs(): Promise<PdfJsLike> {
+  // CDN module is resolved in the browser at runtime (loaded only for this tool).
+  // @ts-ignore - variable dynamic import is intentional for the CDN build
+  const mod = (await import(/* @vite-ignore */ PDFJS_MODULE_URL)) as PdfJsLike;
+  if (!mod.GlobalWorkerOptions.workerSrc) {
+    const workerResponse = await fetch(PDFJS_WORKER_URL);
+    if (!workerResponse.ok) throw new Error('PDF worker unavailable');
+    const workerCode = await workerResponse.text();
+    const workerBlob = new Blob([workerCode], { type: 'text/javascript' });
+    mod.GlobalWorkerOptions.workerSrc = URL.createObjectURL(workerBlob);
+  }
+  return mod;
+}
+
 export function PDFToImage() {
   const [file, setFile] = useState<File | null>(null);
   const [format, setFormat] = useState<'png' | 'jpeg'>('png');
   const [quality, setQuality] = useState(0.92);
-  const [message, setMessage] = useState('');
+  const [pages, setPages] = useState<PdfPageView[]>([]);
+  const [pageCount, setPageCount] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState('');
+  const [error, setError] = useState('');
+  const pagesRef = useRef<PdfPageView[]>([]);
+  pagesRef.current = pages;
+
+  useEffect(() => () => { pagesRef.current.forEach((view) => URL.revokeObjectURL(view.url)); }, []);
+
+  const clearPages = () => { pages.forEach((view) => URL.revokeObjectURL(view.url)); setPages([]); setPageCount(0); };
+
+  const onFile = (next?: File) => {
+    clearPages();
+    setError('');
+    setProgress('');
+    if (!next) { setFile(null); return; }
+    if (next.type !== 'application/pdf' && !next.name.toLowerCase().endsWith('.pdf')) { setError('This file is not a readable PDF.'); setFile(null); return; }
+    if (next.size > MAX_PDF_BYTES) { setError('This PDF is too large. Choose a file smaller than 50 MB.'); setFile(null); return; }
+    setFile(next);
+  };
+
+  const convert = async () => {
+    if (!file || busy) return;
+    clearPages();
+    setError('');
+    setBusy(true);
+    setProgress('');
+    try {
+      let pdfjs: PdfJsLike;
+      try { pdfjs = await loadPdfJs(); }
+      catch { throw new Error('The PDF engine could not be loaded. Check your connection and try again.'); }
+      let pdf: PdfDocumentLike;
+      try {
+        const data = await file.arrayBuffer();
+        pdf = await pdfjs.getDocument({ data }).promise;
+      } catch { throw new Error('This PDF appears to be encrypted and cannot be opened in the browser.'); }
+      setPageCount(pdf.numPages);
+      const total = Math.min(pdf.numPages, MAX_PDF_PAGES);
+      const rendered: PdfPageView[] = [];
+      for (let pageNumber = 1; pageNumber <= total; pageNumber += 1) {
+        setProgress(`Rendering page ${pageNumber} of ${pdf.numPages}`);
+        const page = await pdf.getPage(pageNumber);
+        const base = page.getViewport({ scale: 1 });
+        const scale = Math.min(2.5, 1800 / Math.max(1, Math.max(base.width, base.height)));
+        const viewport = page.getViewport({ scale });
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.ceil(viewport.width);
+        canvas.height = Math.ceil(viewport.height);
+        const ctx = canvas.getContext('2d');
+        if (!ctx) throw new Error('Canvas unavailable');
+        if (format === 'jpeg') { ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height); }
+        await page.render({ canvasContext: ctx, viewport }).promise;
+        const blob = await canvasToBlob(canvas, format === 'png' ? 'image/png' : 'image/jpeg', quality);
+        rendered.push({ page: pageNumber, blob, url: URL.createObjectURL(blob) });
+        setPages([...rendered]);
+      }
+      if (!rendered.length) setError('No pages could be rendered from this PDF.');
+      else setProgress(`${rendered.length} pages rendered`);
+    } catch (caught) {
+      setError(caught instanceof Error && caught.message ? caught.message : 'No pages could be rendered from this PDF.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const downloadPage = (view: PdfPageView) => {
+    const base = (file?.name.replace(/\.pdf$/i, '') || 'pdf').replace(/[^\w-]+/g, '-');
+    downloadBlob(view.blob, `${base}-page-${view.page}.${format === 'png' ? 'png' : 'jpg'}`);
+  };
 
   return (
     <div className="space-y-5">
-      <Notice tone="warning">
-        Client-side PDF rasterization requires the <strong>pdfjs-dist</strong> worker bundle (which is not installed in this lightweight build to keep Everything Hub fast). You can select your PDF and output preferences below; to enable local page-to-image conversion, install <code>pdfjs-dist</code> and <code>jszip</code>.
+      <Notice tone="info">
+        PDF pages are rendered locally in your browser using PDF.js. Only the PDF.js library code is fetched from a CDN; your PDF file never leaves your device.
       </Notice>
       <Panel className="space-y-4">
         <label className="flex cursor-pointer flex-col items-center rounded-2xl border-2 border-dashed border-slate-200 p-8 text-center hover:border-indigo-400 dark:border-white/15">
           <Upload className="h-7 w-7 text-indigo-500" />
           <span className="mt-2 text-sm font-semibold dark:text-white">{file ? file.name : 'Choose a PDF file'}</span>
           <span className="mt-1 text-xs text-slate-400">{file ? `${(file.size / 1024).toFixed(1)} KB` : 'Files stay on your device'}</span>
-          <input type="file" accept="application/pdf" className="hidden" onChange={(e) => { setFile(e.target.files?.[0] || null); setMessage(''); }} />
+          <input type="file" accept="application/pdf" className="hidden" onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ''; }} />
         </label>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Output format">
@@ -445,11 +573,26 @@ export function PDFToImage() {
             <input type="range" min={0.5} max={1} step={0.02} value={quality} onChange={(e) => setQuality(Number(e.target.value))} className="mt-2 w-full accent-indigo-600" />
           </Field>
         </div>
-        <Button disabled={!file} onClick={() => setMessage(`Ready to convert "${file?.name}" to ${format.toUpperCase()} (${Math.round(quality * 100)}%). Install pdfjs-dist to enable offline rasterization.`)}>
-          <Layers className="h-4 w-4" /> Convert Pages
+        <Button disabled={!file || busy} loading={busy} onClick={() => void convert()}>
+          <Layers className="h-4 w-4" /> {busy ? 'Converting pages…' : 'Convert Pages'}
         </Button>
-        {message && <Notice tone="info">{message}</Notice>}
+        {progress && <p className="text-sm text-slate-500 dark:text-slate-400" aria-live="polite">{progress}</p>}
+        {error && <Notice tone="error">{error}</Notice>}
+        {pageCount > MAX_PDF_PAGES && <Notice tone="warning">Only the first 50 pages are rendered here.</Notice>}
       </Panel>
+      {pages.length > 0 && (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {pages.map((view) => (
+            <div key={view.page} className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-white/10 dark:bg-white/[.03]">
+              <img src={view.url} alt={`Page ${view.page}`} className="h-56 w-full bg-white object-contain" />
+              <div className="flex items-center justify-between gap-2 p-3">
+                <span className="text-sm font-semibold dark:text-white">Page {view.page}</span>
+                <Button size="sm" variant="secondary" onClick={() => downloadPage(view)}><Download className="h-3.5 w-3.5" /> Download page</Button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -460,9 +603,13 @@ export function ImageColorPicker() {
   const [hasImage, setHasImage] = useState(false);
   const [picked, setPicked] = useState('#4f46e5');
   const [history, setHistory] = useState<string[]>(['#4f46e5', '#06b6d4', '#10b981']);
+  const [fileError, setFileError] = useState('');
 
   const onFile = (file?: File) => {
-    if (!file || !file.type.startsWith('image/')) return;
+    if (!file) return;
+    if (!file.type.startsWith('image/')) { setFileError('Please choose a valid image file.'); return; }
+    if (tooLargeImage(file)) { setFileError('This image is too large. Choose one smaller than 25 MB.'); return; }
+    setFileError('');
     const url = URL.createObjectURL(file);
     const img = new Image();
     img.onload = () => {
@@ -504,6 +651,7 @@ export function ImageColorPicker() {
           <Upload className="h-4 w-4" /> Upload image
           <input type="file" accept="image/*" className="hidden" onChange={(e) => onFile(e.target.files?.[0])} />
         </label>
+        {fileError && <Notice tone="error">{fileError}</Notice>}
         <div className="flex min-h-[340px] items-center justify-center overflow-auto rounded-2xl border border-slate-200 bg-slate-50 p-3 dark:border-white/10 dark:bg-white/[.02]">
           <canvas ref={canvasRef} onClick={handleClick} className={`max-w-full cursor-crosshair rounded-xl ${hasImage ? 'block' : 'hidden'}`} />
           {!hasImage && <p className="text-sm text-slate-400">Upload an image and click any pixel to inspect its color.</p>}
@@ -622,6 +770,7 @@ export function FaviconGenerator() {
   const [fg, setFg] = useState('#ffffff');
   const [radius, setRadius] = useState(22);
   const [imgUrl, setImgUrl] = useState('');
+  const [fileError, setFileError] = useState('');
 
   const drawIcon = (size: number, cb: (canvas: HTMLCanvasElement) => void) => {
     const c = document.createElement('canvas');
@@ -629,8 +778,7 @@ export function FaviconGenerator() {
     const ctx = c.getContext('2d');
     if (!ctx) return;
     const r = (radius / 100) * size;
-    ctx.beginPath();
-    ctx.roundRect(0, 0, size, size, r);
+    traceRoundRect(ctx, 0, 0, size, size, r);
     ctx.clip();
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, size, size);
@@ -676,9 +824,10 @@ export function FaviconGenerator() {
           <label className="flex cursor-pointer flex-col items-center rounded-2xl border-2 border-dashed border-slate-200 p-6 text-center hover:border-indigo-400 dark:border-white/15">
             <Upload className="h-6 w-6 text-indigo-500" />
             <span className="mt-2 text-xs font-semibold dark:text-white">Upload square image</span>
-            <input type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) setImgUrl(URL.createObjectURL(f)); }} />
+            <input type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (!f) return; if (!f.type.startsWith('image/')) { setFileError('Please choose a valid image file.'); return; } if (tooLargeImage(f)) { setFileError('This image is too large. Choose one smaller than 25 MB.'); return; } setFileError(''); if (imgUrl) URL.revokeObjectURL(imgUrl); setImgUrl(URL.createObjectURL(f)); e.target.value = ''; }} />
           </label>
         )}
+        {fileError && <Notice tone="error">{fileError}</Notice>}
         <Field label={`Corner radius (${radius}%)`}><input type="range" min={0} max={50} value={radius} onChange={(e) => setRadius(Number(e.target.value))} className="w-full accent-indigo-600" /></Field>
         <div className="grid grid-cols-3 gap-2">
           {[16, 32, 48, 180, 192, 512].map((s) => (
