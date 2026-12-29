@@ -307,7 +307,7 @@ export function InvoiceGenerator() {
         </div>
         <div className="flex flex-wrap gap-2">
           <Button onClick={downloadHtml}>Download invoice (.html)</Button>
-          <CopyButton text={`Invoice ${number}\nFrom: ${seller}\nTo: ${client}\n${items.filter((i) => i.desc.trim()).map((i) => `${i.desc} × ${i.qty} = ${money((Number(i.qty) || 0) * (Number(i.rate) || 0))}`).join('\n')}\nTotal: ${money(total)}`} label="Copy summary" />
+          <CopyButton text={`${isFa ? 'فاکتور' : 'Invoice'} ${number}\n${isFa ? 'از طرف' : 'From'}: ${seller}\n${isFa ? 'صورتحساب برای' : 'To'}: ${client}\n${items.filter((i) => i.desc.trim()).map((i) => `${i.desc} × ${i.qty} = ${money((Number(i.qty) || 0) * (Number(i.rate) || 0))}`).join('\n')}\n${isFa ? 'مجموع' : 'Total'}: ${money(total)}`} label="Copy summary" />
         </div>
         <p className="text-xs text-slate-400">The download is a self-contained HTML invoice you can open in any browser and print to PDF (Ctrl/Cmd+P).</p>
       </Panel>
@@ -318,18 +318,18 @@ export function InvoiceGenerator() {
 /* ---------- 74. Resume Builder ---------- */
 type ResumeJob = { id: string; role: string; company: string; period: string; desc: string };
 type ResumeEdu = { id: string; school: string; degree: string; period: string };
-function resumePlainText(data: { name: string; title: string; email: string; phone: string; location: string; website: string; summary: string; jobs: ResumeJob[]; edus: ResumeEdu[]; skills: string }) {
+function resumePlainText(data: { name: string; title: string; email: string; phone: string; location: string; website: string; summary: string; jobs: ResumeJob[]; edus: ResumeEdu[]; skills: string }, labels: { summary: string; experience: string; education: string; skills: string } = { summary: 'SUMMARY', experience: 'EXPERIENCE', education: 'EDUCATION', skills: 'SKILLS' }) {
   const lines: string[] = [];
   if (data.name) lines.push(data.name);
   if (data.title) lines.push(data.title);
   const contact = [data.email, data.phone, data.location, data.website].filter(Boolean).join(' · ');
   if (contact) lines.push(contact);
-  if (data.summary) lines.push('', 'SUMMARY', data.summary);
+  if (data.summary) lines.push('', labels.summary, data.summary);
   const jobs = data.jobs.filter((j) => j.role || j.company);
-  if (jobs.length) { lines.push('', 'EXPERIENCE'); for (const j of jobs) { lines.push(`${j.role}${j.company ? ` — ${j.company}` : ''} (${j.period})`); if (j.desc) lines.push(j.desc); } }
+  if (jobs.length) { lines.push('', labels.experience); for (const j of jobs) { lines.push(`${j.role}${j.company ? ` — ${j.company}` : ''} (${j.period})`); if (j.desc) lines.push(j.desc); } }
   const edus = data.edus.filter((e) => e.school || e.degree);
-  if (edus.length) { lines.push('', 'EDUCATION'); for (const e of edus) lines.push(`${e.degree}${e.school ? ` — ${e.school}` : ''} (${e.period})`); }
-  if (data.skills.trim()) lines.push('', 'SKILLS', data.skills.split(',').map((s) => s.trim()).filter(Boolean).join(' · '));
+  if (edus.length) { lines.push('', labels.education); for (const e of edus) lines.push(`${e.degree}${e.school ? ` — ${e.school}` : ''} (${e.period})`); }
+  if (data.skills.trim()) lines.push('', labels.skills, data.skills.split(',').map((s) => s.trim()).filter(Boolean).join(' · '));
   return lines.join('\n');
 }
 
@@ -409,7 +409,7 @@ export function ResumeBuilder() {
         <Panel>
           <div className="mb-3 flex flex-wrap gap-2">
             <Button onClick={downloadHtml}>Download résumé (.html)</Button>
-            <CopyButton text={resumePlainText(data)} label="Copy plain text" />
+            <CopyButton text={resumePlainText(data, isFa ? { summary: 'خلاصه', experience: 'تجربه کاری', education: 'تحصیلات', skills: 'مهارت‌ها' } : { summary: 'SUMMARY', experience: 'EXPERIENCE', education: 'EDUCATION', skills: 'SKILLS' })} label="Copy plain text" />
           </div>
           <div className="rounded-2xl bg-white p-6 text-slate-800 shadow-sm ring-1 ring-slate-100 dark:bg-slate-900 dark:text-slate-100 dark:ring-white/10" dir="auto">
             <h2 className="text-2xl font-extrabold">{name || 'Your name'}</h2>

@@ -8,7 +8,8 @@
     "build": "vite build && node scripts/refresh-prerender.mjs",
     "preview": "vite preview",
     "refresh-prerender": "node scripts/refresh-prerender.mjs",
-    "test": "node scripts/test-tools.mjs"
+    "test": "node scripts/test-tools.mjs && node scripts/check-fa.mjs",
+    "check-fa": "node scripts/check-fa.mjs"
   },
   "dependencies": {
     "clsx": "2.1.1",

@@ -153,14 +153,23 @@ const NAME_BANKS: Record<string, [string[], string[]]> = {
   project: [['Atlas', 'Beacon', 'Prism', 'Vector', 'Loom', 'Spark', 'Orbit', 'Harbor', 'Canvas', 'Helix'], ['Hub', 'Flow', 'Lab', 'Kit', 'Dock', 'Base', 'Sync', 'Grid', 'Deck', 'Cloud']],
   brand: [['Velo', 'Kino', 'Zest', 'Aura', 'Nexo', 'Lumi', 'Solv', 'Trio', 'Kora', 'Fino'], ['ly', 'io', 'ify', 'ra', 'xa', 'is', 'os', 'um']],
 };
+const NAME_BANKS_FA: Record<string, [string[], string[]]> = {
+  character: [['آریا', 'سارا', 'آرش', 'نیلوفر', 'کیان', 'مهراد', 'النا', 'درسا', 'رادین', 'شیدا'], ['محمدی', 'کریمی', 'رضایی', 'حسینی', 'احمدی', 'موسوی', 'نجفی', 'هاشمی', 'عزیزی', 'صادقی']],
+  fantasy: [['آئلوریا', 'ترون', 'سیلف', 'کائل', 'لیرا', 'دوریان', 'ویرا', 'اورین', 'فائلان', 'نیسا'], ['استورم‌بورن', 'سیلورلیف', 'اشوود', 'نایت‌ویل', 'دان‌کرست', 'فروست‌ویور', 'استارفال', 'آیرون‌بارک']],
+  game: [['شدو', 'نئون', 'آپکس', 'نوا', 'پالس', 'فروست', 'سایبر', 'اکو', 'ورتکس', 'روگ'], ['ونگارد', 'دریفت', 'بایت', 'بلید', 'استرایک', 'کور', 'فورج', 'اسپارک', 'فانتوم', 'زیرو']],
+  project: [['اطلس', 'بیکن', 'پریسم', 'وکتور', 'لوم', 'اسپارک', 'اوربیت', 'هاربر', 'کانواس', 'هلیکس'], ['هاب', 'فلو', 'لب', 'کیت', 'داک', 'بیس', 'سینک', 'گرید', 'دک', 'کلاد']],
+  brand: [['ولو', 'کینو', 'زست', 'آئورا', 'نکسو', 'لومی', 'سولو', 'تریو', 'کورا', 'فینو'], ['لی', 'ایو', 'یفای', 'را', 'کسا', 'یس', 'ون', 'وم']],
+};
 
 export function RandomNameGenerator() {
+  const { language } = useLocale();
   const [category, setCategory] = useState('character');
   const [count, setCount] = useState(8);
   const [names, setNames] = useState<string[]>([]);
 
   const generate = () => {
-    const [firsts, seconds] = NAME_BANKS[category] || NAME_BANKS.character;
+    const banks = language === 'fa' ? NAME_BANKS_FA : NAME_BANKS;
+    const [firsts, seconds] = banks[category] || banks.character;
     const pool = new Set<string>();
     let attempts = 0;
     while (pool.size < Math.min(count, firsts.length * seconds.length) && attempts < 200) {
@@ -172,7 +181,7 @@ export function RandomNameGenerator() {
     setNames([...pool]);
   };
 
-  useEffect(() => { generate(); }, [category, count]);
+  useEffect(() => { generate(); }, [category, count, language]);
 
   return (
     <div className="space-y-5">

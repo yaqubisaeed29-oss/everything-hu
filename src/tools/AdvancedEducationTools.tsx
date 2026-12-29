@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Button, CopyButton, Field, Input, Notice, Panel, Select, Stat } from '../components/ui';
 import { useLocalStorage } from '../lib/hooks';
 import { downloadText, uid } from '../lib/utils';
+import { useLocale } from '../lib/locale';
 
 /* ---------- 81. Vocabulary Trainer ---------- */
 type VocabWord = { word: string; pos: string; meaningEn: string; meaningFa: string; example: string };
@@ -335,6 +336,7 @@ const CAT_COLORS: Record<string, string> = {
 type ElementRow = (typeof ELEMENTS)[number];
 
 export function PeriodicTable() {
+  const { isFa } = useLocale();
   const [query, setQuery] = useState('');
   const [catFilter, setCatFilter] = useState('all');
   const [selected, setSelected] = useState<ElementRow | null>(null);
@@ -351,7 +353,7 @@ export function PeriodicTable() {
     const active = matches(e);
     const isSel = selected?.[0] === e[0];
     return (
-      <button key={e[0]} onClick={() => setSelected(e)} title={`${e[2]} (${e[3]})`}
+      <button key={e[0]} onClick={() => setSelected(e)} title={isFa ? e[3] : e[2]}
         className={`${small ? 'h-9 w-9 text-[10px]' : 'aspect-square w-full min-w-9 text-[11px]'} relative rounded-md font-bold transition hover:scale-110 ${isSel ? 'ring-2 ring-slate-800 dark:ring-white' : ''} ${active ? '' : 'opacity-25 saturate-0'}`}
         style={{ backgroundColor: CAT_COLORS[e[5]], color: '#1e293b' }}>
         <span className="absolute left-0.5 top-0 text-[8px] font-semibold opacity-70" dir="ltr">{e[0]}</span>
@@ -385,7 +387,7 @@ export function PeriodicTable() {
               <div><div className="text-xs font-bold" dir="ltr">{selected[0]}</div><div className="text-3xl font-extrabold" dir="ltr">{selected[1]}</div><div className="text-[10px]" dir="ltr">{selected[4]}</div></div>
             </div>
             <div className="min-w-52 flex-1">
-              <h3 className="text-xl font-extrabold dark:text-white">{selected[2]} <span className="text-base font-semibold text-slate-400">· {selected[3]}</span></h3>
+              <h3 className="text-xl font-extrabold dark:text-white">{isFa ? selected[3] : selected[2]}</h3>
               <div className="mt-2 grid grid-cols-2 gap-x-6 gap-y-1 text-sm sm:grid-cols-3">
                 <p><span className="text-slate-400">Atomic number:</span> <strong dir="ltr">{selected[0]}</strong></p>
                 <p><span className="text-slate-400">Atomic mass:</span> <strong dir="ltr">{selected[4]}</strong></p>

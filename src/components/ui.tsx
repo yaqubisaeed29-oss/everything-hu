@@ -26,20 +26,24 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   </button>;
 });
 
-export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(function Input({ className, ...props }, ref) {
-  return <input ref={ref} className={cx('min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 hover:border-slate-300 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 dark:border-white/10 dark:bg-white/[.05] dark:text-white dark:hover:border-white/20 dark:focus:border-indigo-400', className)} {...props} />;
+export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(function Input({ className, placeholder, ...props }, ref) {
+  const { t } = useLocale();
+  return <input ref={ref} placeholder={placeholder ? t(placeholder) : undefined} className={cx('min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 hover:border-slate-300 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 dark:border-white/10 dark:bg-white/[.05] dark:text-white dark:hover:border-white/20 dark:focus:border-indigo-400', className)} {...props} />;
 });
 
-export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement>>(function Textarea({ className, ...props }, ref) {
-  return <textarea ref={ref} className={cx('w-full resize-y rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm leading-6 text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 hover:border-slate-300 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 dark:border-white/10 dark:bg-white/[.05] dark:text-white dark:hover:border-white/20 dark:focus:border-indigo-400', className)} {...props} />;
+export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement>>(function Textarea({ className, placeholder, ...props }, ref) {
+  const { t } = useLocale();
+  return <textarea ref={ref} placeholder={placeholder ? t(placeholder) : undefined} className={cx('w-full resize-y rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm leading-6 text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 hover:border-slate-300 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 dark:border-white/10 dark:bg-white/[.05] dark:text-white dark:hover:border-white/20 dark:focus:border-indigo-400', className)} {...props} />;
 });
 
 export function Select({ className, children, ...props }: React.SelectHTMLAttributes<HTMLSelectElement>) {
-  return <select className={cx('min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 dark:border-white/10 dark:bg-slate-900 dark:text-white', className)} {...props}>{children}</select>;
+  const { t } = useLocale();
+  return <select className={cx('min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 dark:border-white/10 dark:bg-slate-900 dark:text-white', className)} {...props}>{localizeNode(children, t)}</select>;
 }
 
 export function Field({ label, hint, children, className }: { label: string; hint?: string; children: ReactNode; className?: string }) {
-  return <label className={cx('block space-y-2', className)}><span className="flex items-center justify-between gap-3 text-sm font-semibold text-slate-700 dark:text-slate-300">{label}{hint && <span className="text-xs font-normal text-slate-400">{hint}</span>}</span>{children}</label>;
+  const { t } = useLocale();
+  return <label className={cx('block space-y-2', className)}><span className="flex items-center justify-between gap-3 text-sm font-semibold text-slate-700 dark:text-slate-300">{t(label)}{hint && <span className="text-xs font-normal text-slate-400">{t(hint)}</span>}</span>{children}</label>;
 }
 
 export function Panel({ children, className, as: Element = 'section' }: { children: ReactNode; className?: string; as?: 'section' | 'div' | 'form' }) {
@@ -53,7 +57,8 @@ export function SectionHeading({ eyebrow, title, description, action }: { eyebro
 }
 
 export function Toggle({ checked, onChange, label, description }: { checked: boolean; onChange: (checked: boolean) => void; label: string; description?: string }) {
-  return <label className="flex cursor-pointer items-center justify-between gap-4 py-2"><span><span className="block text-sm font-medium text-slate-700 dark:text-slate-300">{label}</span>{description && <span className="mt-0.5 block text-xs leading-5 text-slate-400">{description}</span>}</span><input type="checkbox" className="peer sr-only" checked={checked} onChange={(event) => onChange(event.target.checked)} /><span className={cx('relative h-6 w-11 shrink-0 rounded-full bg-slate-200 transition peer-focus-visible:ring-2 peer-focus-visible:ring-indigo-500 peer-focus-visible:ring-offset-2 dark:bg-white/15', checked && '!bg-indigo-600')}><span className={cx('absolute left-1 top-1 h-4 w-4 rounded-full bg-white shadow transition-transform', checked && 'translate-x-5')} /></span></label>;
+  const { t } = useLocale();
+  return <label className="flex cursor-pointer items-center justify-between gap-4 py-2"><span><span className="block text-sm font-medium text-slate-700 dark:text-slate-300">{t(label)}</span>{description && <span className="mt-0.5 block text-xs leading-5 text-slate-400">{t(description)}</span>}</span><input type="checkbox" className="peer sr-only" checked={checked} onChange={(event) => onChange(event.target.checked)} /><span className={cx('relative h-6 w-11 shrink-0 rounded-full bg-slate-200 transition peer-focus-visible:ring-2 peer-focus-visible:ring-indigo-500 peer-focus-visible:ring-offset-2 dark:bg-white/15', checked && '!bg-indigo-600')}><span className={cx('absolute left-1 top-1 h-4 w-4 rounded-full bg-white shadow transition-transform', checked && 'translate-x-5')} /></span></label>;
 }
 
 export function Notice({ children, tone = 'info', className }: { children: ReactNode; tone?: 'info' | 'success' | 'warning' | 'error'; className?: string }) {
