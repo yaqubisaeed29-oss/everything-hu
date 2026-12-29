@@ -317,6 +317,15 @@ const FA_PATTERNS: Array<[RegExp, (match: RegExpMatchArray) => string]> = [
   [/^Browse all (\d+) tools$/, (m) => `مشاهدهٔ همهٔ ${m[1]} ابزار`],
   [/^(\d+) carefully built utilities for work, study, creativity, and everyday problem-solving\. Search by task, format, or outcome\.$/, (m) => `${m[1]} ابزار دقیق برای کار، تحصیل، خلاقیت و حل مسئله‌های روزمره. بر اساس وظیفه، قالب یا نتیجه جست‌وجو کنید.`],
   [/^Language follows the site language \((.+)\)\. Generated locally — refresh the page to load fresh text\.$/, (m) => `زبان تابع زبان سایت است (${m[1]}). به‌صورت محلی ساخته می‌شود — برای متن تازه صفحه را بازخوانی کنید.`],
+  [/^Mismatched closing tag <\/(.+)> \(expected <\/(.+)>\.\)$/, (m) => `برچسب بسته‌شوندهٔ </${m[1]}> ناهماهنگ است (انتظار می‌رفت </${m[2]}> باشد).`],
+  [/^Unclosed tags: (.+)\.$/, (m) => `برچسب‌های بازنشده: ${m[1]}.`],
+  [/^About (.+) to read aloud silently at (\d+) wpm\.$/, (m) => `حدود ${m[1]} طول می‌کشد تا با سرعت ${m[2]} کلمه در دقیقه در سکوت خوانده شود.`],
+  [/^“(.+)” is not a valid base-(\d+) number\.$/, (m) => `«${m[1]}» عدد معتبری در مبنای ${m[2]} نیست.`],
+  [/^≈ (.+) Mbit\/s \(browser estimate\)$/, (m) => `≈ ${m[1]} مگابیت‌بر‌ثانیه (تخمین مرورگر)`],
+  [/^· by (.+)$/, (m) => `· تا ${m[1]}`],
+  [/^Generated following the standard (.+) pattern\. Always double-check against your institution’s exact guide \(edition details, italics\) before submission\.$/, (m) => `بر اساس الگوی استاندارد ${m[1]} ساخته شده است. پیش از ارسال، آن را مطابق راهنمای دقیق مؤسسهٔ خود (جزئیات ویرایش، ایتالیک و…) بازبینی کنید.`],
+  [/^Tiles \((\d+)\)$/, (m) => `قطعه‌ها (${m[1]})`],
+  [/^Bibliography \((\d+)\)$/, (m) => `کتابنامه (${m[1]})`],
 ];
 
 interface LocaleValue { language: Language; setLanguage: (language: Language) => void; isFa: boolean; t: (text: string) => string }

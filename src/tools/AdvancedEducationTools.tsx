@@ -891,8 +891,8 @@ export function UnitQuizGenerator() {
   const [picked, setPicked] = useState<string | null>(null);
   const [score, setScore] = useLocalStorage<{ right: number; total: number }>('tool:unit-quiz:score', { right: 0, total: 0 });
 
-  const generate = () => {
-    const dim = QUIZ_DIMENSIONS.find((d) => d.id === dimension) || QUIZ_DIMENSIONS[0];
+  const generate = (dimId: string = dimension) => {
+    const dim = QUIZ_DIMENSIONS.find((d) => d.id === dimId) || QUIZ_DIMENSIONS[0];
     const from = dim.units[Math.floor(Math.random() * dim.units.length)];
     let to = dim.units[Math.floor(Math.random() * dim.units.length)];
     if (to.name === from.name) to = dim.units[(dim.units.indexOf(from) + 1) % dim.units.length];
@@ -928,7 +928,7 @@ export function UnitQuizGenerator() {
     <div className="space-y-5">
       <Panel className="space-y-4">
         <div className="flex flex-wrap items-end gap-3">
-          <Field label="Dimension" className="w-48"><Select value={dimension} onChange={(e) => { setDimension(e.target.value); }}>{QUIZ_DIMENSIONS.map((d) => <option key={d.id} value={d.id}>{d.label}</option>)}</Select></Field>
+          <Field label="Dimension" className="w-48"><Select value={dimension} onChange={(e) => { setDimension(e.target.value); generate(e.target.value); }}>{QUIZ_DIMENSIONS.map((d) => <option key={d.id} value={d.id}>{d.label}</option>)}</Select></Field>
           <Button onClick={() => { generate(); }}>New question</Button>
           <span className="pb-2.5 text-sm font-semibold text-slate-400">{`Score: ${score.right}/${score.total}`}</span>
         </div>
@@ -951,7 +951,7 @@ export function UnitQuizGenerator() {
               {picked === question.answer ? 'Correct! ' : 'Not quite. '}<span dir="ltr">{question.explanation}</span>
             </Notice>
           )}
-          {picked && <div className="text-center"><Button onClick={generate}>Next question</Button></div>}
+          {picked && <div className="text-center"><Button onClick={() => generate()}>Next question</Button></div>}
         </Panel>
       )}
     </div>

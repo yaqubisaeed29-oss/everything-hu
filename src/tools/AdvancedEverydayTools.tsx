@@ -216,12 +216,13 @@ export function CalendarGenerator() {
   };
 
   const downloadHtml = () => {
-    const cells = [
+    const allCells = [
       ...Array.from({ length: calendar.firstWeekday }, () => '<td></td>'),
       ...calendar.days.map((d, i) => i === calendar.todayIndex ? `<td style="background:#4f46e5;color:#fff;border-radius:999px;font-weight:700">${d}</td>` : `<td>${d}</td>`),
-    ].join('');
+    ];
+    const cells = Array.from({ length: Math.ceil(allCells.length / 7) }, (_, i) => `<tr>${allCells.slice(i * 7, i * 7 + 7).join('')}</tr>`).join('');
     const head = calendar.weekdayNames.map((w) => `<th>${w}</th>`).join('');
-    const html = `<!doctype html><html><head><meta charset="utf-8"><title>${calendar.monthName}</title><style>body{font-family:Inter,Arial,sans-serif;text-align:center;color:#0f172a}table{margin:16px auto;border-collapse:separate;border-spacing:4px}td,th{width:44px;height:44px;font-size:16px}th{color:#64748b}</style></head><body><h1>${calendar.monthName}</h1><table><thead><tr>${head}</tr></thead><tbody><tr>${cells}</tr></tbody></table></body></html>`;
+    const html = `<!doctype html><html><head><meta charset="utf-8"><title>${calendar.monthName}</title><style>body{font-family:Inter,Arial,sans-serif;text-align:center;color:#0f172a}table{margin:16px auto;border-collapse:separate;border-spacing:4px}td,th{width:44px;height:44px;font-size:16px}th{color:#64748b}</style></head><body><h1>${calendar.monthName}</h1><table><thead><tr>${head}</tr></thead><tbody>${cells}</tbody></table></body></html>`;
     downloadText(html, `calendar-${current.year}-${String(current.month).padStart(2, '0')}.html`, 'text/html');
   };
 
@@ -704,8 +705,7 @@ export function BarcodeGenerator() {
     const wide = narrow * 3;
     const quiet = narrow * 10;
     const textHeight = showText ? 24 : 0;
-    let width = quiet * 2 + textHeight;
-    width = quiet * 2;
+    let width = quiet * 2;
     for (const ch of encoded.full) {
       for (const el of CODE39[ch] || '') width += (el === '1' ? wide : narrow);
       width += narrow; // inter-character gap

@@ -33,13 +33,13 @@ export function TextDiffChecker() {
   const [before, setBefore] = useState('');
   const [after, setAfter] = useState('');
   const [error, setError] = useState('');
-  const { diff, stats } = useMemo(() => {
+  const { diff, stats, tooLong } = useMemo(() => {
     const a = tokenizeForDiff(before), b = tokenizeForDiff(after);
-    if (a.length > 1500 || b.length > 1500) return { diff: null as DiffPart[] | null, stats: null };
-    if (!before && !after) return { diff: null as DiffPart[] | null, stats: null };
+    if (a.length > 1500 || b.length > 1500) return { diff: null as DiffPart[] | null, stats: null, tooLong: true };
+    if (!before && !after) return { diff: null as DiffPart[] | null, stats: null, tooLong: false };
     const parts = diffTokens(a, b);
     const words = (type: DiffPart['type']) => parts.filter((p) => p.type === type).join('').split(/\s+/).filter(Boolean).length;
-    return { diff: parts, stats: { added: words('add'), removed: words('del'), same: words('same') } };
+    return { diff: parts, stats: { added: words('add'), removed: words('del'), same: words('same') }, tooLong: false };
   }, [before, after]);
   const loadSample = () => {
     setError('');
@@ -87,6 +87,8 @@ export function TextDiffChecker() {
             <p className="mt-3 text-xs text-slate-400">Green shows additions, rose strikethrough shows removals. Comparison is word-by-word (LCS) and runs only on this device.</p>
           </Panel>
         </>
+      ) : tooLong ? (
+        <Notice tone="warning">These texts are too long to compare word-by-word here (over 1,500 words on one side). Try comparing shorter excerpts.</Notice>
       ) : (
         <Panel><p className="text-sm text-slate-400">Enter both texts above to see a highlighted comparison.</p></Panel>
       )}
@@ -107,9 +109,14 @@ export function FindAndReplace() {
   const buildPattern = () => {
     if (!find) return null;
     let source = regex ? find : find.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    if (wholeWord && !regex) source = `\\b${source}\\b`;
-    if (wholeWord && regex) source = `\\b(?:${source})\\b`;
-    return new RegExp(source, caseSensitive ? 'g' : 'gi');
+    // \b is ASCII-only, so for non-Latin text (e.g. Persian) use Unicode-aware lookarounds instead.
+    const needsUnicode = wholeWord && /[^\x00-\x7F]/.test(find);
+    if (wholeWord) {
+      source = needsUnicode
+        ? `(?<![\\p{L}\\p{N}_])(?:${source})(?![\\p{L}\\p{N}_])`
+        : `\\b(?:${source})\\b`;
+    }
+    return new RegExp(source, 'g' + (caseSensitive ? '' : 'i') + (needsUnicode ? 'u' : ''));
   };
   const { result, count, error } = useMemo(() => {
     if (!find) return { result: text, count: 0, error: '' };
@@ -319,9 +326,10 @@ function scriptOf(code: number, ch: string) {
 }
 export function UnicodeInspector() {
   const [text, setText] = useState('Hello سلام 🙂');
+  const encoder = useMemo(() => new TextEncoder(), []);
   const rows = useMemo(() => Array.from(text).slice(0, 200).map((ch) => {
     const code = ch.codePointAt(0) || 0;
-    const utf8 = Array.from(new TextEncoder().encode(ch)).map((b) => b.toString(16).padStart(2, '0')).join(' ');
+    const utf8 = Array.from(encoder.encode(ch)).map((b) => b.toString(16).padStart(2, '0')).join(' ');
     return { ch: ch === ' ' ? '␣' : ch, hex: `U+${code.toString(16).toUpperCase().padStart(4, '0')}`, dec: code, utf8, entity: `&#${code};`, script: scriptOf(code, ch) };
   }), [text]);
   return (
@@ -414,7 +422,10 @@ export function MorseCodeConverter() {
     if (!output || playing) return;
     setPlaying(true);
     try {
-      const ctx = new AudioContext();
+      const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!Ctx) { setPlaying(false); return; }
+      const ctx = new Ctx();
+      void ctx.resume().catch(() => undefined);
       const dot = 0.12;
       let at = ctx.currentTime + 0.05;
       const beep = (dur: number) => {

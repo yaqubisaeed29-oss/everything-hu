@@ -19,10 +19,22 @@
     <priority>0.9</priority>
   </url>
   <url>
+    <loc>https://everything-hub.pages.dev/fa/tools/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://everything-hub.pages.dev/categories/</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://everything-hub.pages.dev/fa/categories/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
   </url>
   <url>
     <loc>https://everything-hub.pages.dev/about/</loc>
@@ -31,10 +43,22 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://everything-hub.pages.dev/fa/about/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
     <loc>https://everything-hub.pages.dev/contact/</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://everything-hub.pages.dev/fa/contact/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.4</priority>
   </url>
   <url>
     <loc>https://everything-hub.pages.dev/privacy/</loc>
@@ -43,10 +67,22 @@
     <priority>0.5</priority>
   </url>
   <url>
+    <loc>https://everything-hub.pages.dev/fa/privacy/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.4</priority>
+  </url>
+  <url>
     <loc>https://everything-hub.pages.dev/terms/</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.4</priority>
+  </url>
+  <url>
+    <loc>https://everything-hub.pages.dev/fa/terms/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.3</priority>
   </url>
   <url>
     <loc>https://everything-hub.pages.dev/accessibility/</loc>
@@ -55,10 +91,22 @@
     <priority>0.4</priority>
   </url>
   <url>
+    <loc>https://everything-hub.pages.dev/fa/accessibility/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  <url>
     <loc>https://everything-hub.pages.dev/feedback/</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.4</priority>
+  </url>
+  <url>
+    <loc>https://everything-hub.pages.dev/fa/feedback/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.3</priority>
   </url>
   <url>
     <loc>https://everything-hub.pages.dev/category/productivity/</loc>

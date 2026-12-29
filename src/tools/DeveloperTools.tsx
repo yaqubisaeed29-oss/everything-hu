@@ -515,21 +515,28 @@ export function UuidGenerator() {
   const [uppercase, setUppercase] = useState(false);
   const [hyphens, setHyphens] = useState(true);
   const [list, setList] = useState<string[]>([]);
+  const [error, setError] = useState('');
   const generate = () => {
-    const n = Math.min(500, Math.max(1, count || 1));
-    const made: string[] = [];
-    for (let i = 0; i < n; i += 1) {
-      let id = version === 'v4' ? (crypto.randomUUID ? crypto.randomUUID() : uuidV4()) : uuidV7();
-      if (!hyphens) id = id.replace(/-/g, '');
-      if (uppercase) id = id.toUpperCase();
-      made.push(id);
+    try {
+      const n = Math.min(500, Math.max(1, count || 1));
+      const made: string[] = [];
+      for (let i = 0; i < n; i += 1) {
+        let id = version === 'v4' ? (crypto.randomUUID ? crypto.randomUUID() : uuidV4()) : uuidV7();
+        if (!hyphens) id = id.replace(/-/g, '');
+        if (uppercase) id = id.toUpperCase();
+        made.push(id);
+      }
+      setList(made);
+      setError('');
+    } catch {
+      setError('Secure random generation is unavailable in this browser/context. UUIDs require Web Crypto (HTTPS or localhost).');
     }
-    setList(made);
   };
   useEffect(() => { generate(); /* initial list */ // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return (
     <div className="space-y-5">
+      {error && <Notice tone="error">{error}</Notice>}
       <Panel className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-3">
           <Field label="Version"><Select value={version} onChange={(e) => setVersion(e.target.value as 'v4' | 'v7')}><option value="v4">v4 · random</option><option value="v7">v7 · time-ordered</option></Select></Field>

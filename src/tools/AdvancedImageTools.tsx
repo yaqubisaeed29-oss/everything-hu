@@ -9,6 +9,7 @@ type LoadedImage = { file: File; img: HTMLImageElement; url: string };
 
 function useLoadedImage() {
   const [loaded, setLoaded] = useState<LoadedImage | null>(null);
+  const loadedRef = useRef<LoadedImage | null>(null);
   const [error, setError] = useState('');
   const select = async (file?: File) => {
     if (!file) return;
@@ -21,7 +22,8 @@ function useLoadedImage() {
     } catch (caught) { setError(caught instanceof Error ? caught.message : 'Could not read this image.'); }
   };
   const clear = () => { setLoaded((prev) => { if (prev) URL.revokeObjectURL(prev.url); return null; }); setError(''); };
-  useEffect(() => () => { if (loaded) URL.revokeObjectURL(loaded.url); }, []); // revoke on unmount (last url)
+  useEffect(() => { loadedRef.current = loaded; }, [loaded]);
+  useEffect(() => () => { if (loadedRef.current) URL.revokeObjectURL(loadedRef.current.url); }, []); // revoke latest url on unmount
   return { loaded, error, setError, select, clear };
 }
 
@@ -341,13 +343,12 @@ function parseJpegExif(buffer: ArrayBuffer): MetaRow[] {
       const slice = buffer.slice(pos + 4, pos + 2 + len);
       const text = new TextDecoder('latin1').decode(new Uint8Array(slice).slice(0, 6));
       if (text.startsWith('Exif')) {
-        const view = new DataView(slice, 6);
+        const view = new DataView(slice, 6); // view starts at the TIFF header, so IFD offsets are used as-is
         const little = view.getUint16(0, false) === 0x4949;
-        const tiffStart = view.getUint32(4, little);
         const found = new Map<number, string>();
         const extra: Record<string, string> = {};
-        const readSub = (ifdOffset: number, into: Map<number, string>) => readIfd(view, tiffStart + ifdOffset, little, into, {
-          0x8769: (v) => { const sub = new Map<number, string>(); readIfd(view, tiffStart + Number(v[0]), little, sub, {
+        const readSub = (ifdOffset: number, into: Map<number, string>) => readIfd(view, ifdOffset, little, into, {
+          0x8769: (v) => { const sub = new Map<number, string>(); readIfd(view, Number(v[0]), little, sub, {
             0x9003: (vals) => { extra.DateTimeOriginal = vals[0]; },
             0x8827: (vals) => { extra.ISO = vals[0]; },
             0x829a: (vals) => { extra.ExposureTime = vals[0]; },
@@ -355,12 +356,12 @@ function parseJpegExif(buffer: ArrayBuffer): MetaRow[] {
           }); },
           0x8825: (v) => {
             const gps = new Map<number, string>();
-            readIfd(view, tiffStart + Number(v[0]), little, gps, {});
+            readIfd(view, Number(v[0]), little, gps, {});
             const latRef = gps.get(1) || 'N'; const lonRef = gps.get(3) || 'E';
             extra.GPS = `${latRef} ${gps.get(2) || ''} · ${lonRef} ${gps.get(4) || ''}`;
           },
         });
-        readSub(view.getUint32(tiffStart + 4, little), found);
+        readSub(view.getUint32(4, little), found); // IFD0 offset from the TIFF header
         const labels: Record<number, string> = { 0x010f: 'Camera make', 0x0110: 'Camera model', 0x0112: 'Orientation', 0x0131: 'Software', 0x0132: 'Date & time', 0x011a: 'X resolution', 0x011b: 'Y resolution' };
         for (const [tag, label] of Object.entries(labels)) {
           const value = found.get(Number(tag));
@@ -480,6 +481,7 @@ export function ImageBase64Tool() {
   const [base64Text, setBase64Text] = useState('');
   const [decodeInput, setDecodeInput] = useState('');
   const [decodedUrl, setDecodedUrl] = useState('');
+  const decodedUrlRef = useRef('');
   const [decodedBlob, setDecodedBlob] = useState<Blob | null>(null);
   const [error, setError] = useState('');
 
@@ -494,7 +496,10 @@ export function ImageBase64Tool() {
     setDataUrl(`data:${file.type || sniffImageType(bytes)};base64,${b64}`);
   };
 
+  useEffect(() => () => { if (decodedUrlRef.current) URL.revokeObjectURL(decodedUrlRef.current); }, []);
+
   const decode = () => {
+    if (decodedUrlRef.current) { URL.revokeObjectURL(decodedUrlRef.current); decodedUrlRef.current = ''; }
     setError(''); setDecodedUrl(''); setDecodedBlob(null);
     let text = decodeInput.trim();
     const comma = text.indexOf(',');
@@ -509,7 +514,9 @@ export function ImageBase64Tool() {
       const type = sniffImageType(bytes);
       const blob = new Blob([bytes as BlobPart], { type });
       setDecodedBlob(blob);
-      setDecodedUrl(URL.createObjectURL(blob));
+      const url = URL.createObjectURL(blob);
+      decodedUrlRef.current = url;
+      setDecodedUrl(url);
     } catch { setError('Decoding failed. Check for missing or extra characters.'); }
   };
 
@@ -962,8 +969,8 @@ export function ImageSplitter() {
           <p className="mt-3 text-xs text-slate-400">{cols} × {rows} = {cols * rows} tiles. Tiles are downloaded one by one (no ZIP library needed).</p>
         </Panel>
         <Panel className="space-y-4">
-          <Field label="Columns"><Select value={cols} onChange={(e) => { setCols(Number(e.target.value)); setTiles([]); }}>{[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n}</option>)}</Select></Field>
-          <Field label="Rows"><Select value={rows} onChange={(e) => { setRows(Number(e.target.value)); setTiles([]); }}>{[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n}</option>)}</Select></Field>
+          <Field label="Columns"><Select value={cols} onChange={(e) => { setCols(Number(e.target.value)); tiles.forEach((t) => URL.revokeObjectURL(t.url)); setTiles([]); }}>{[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n}</option>)}</Select></Field>
+          <Field label="Rows"><Select value={rows} onChange={(e) => { setRows(Number(e.target.value)); tiles.forEach((t) => URL.revokeObjectURL(t.url)); setTiles([]); }}>{[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n}</option>)}</Select></Field>
           <Button className="w-full" onClick={() => void split()}>Split image</Button>
           <Button variant="ghost" className="w-full" onClick={() => { tiles.forEach((t) => URL.revokeObjectURL(t.url)); setTiles([]); source.clear(); }}>Choose another image</Button>
         </Panel>

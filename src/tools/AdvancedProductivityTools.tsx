@@ -157,7 +157,8 @@ export function ExpenseTracker() {
   const visible = txs.filter((t) => filter === 'all' || t.type === filter || t.category === filter);
 
   const exportCsv = () => {
-    const escape = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
+    // Quote-escape, and neutralize spreadsheet formula injection (leading =, +, -, @) by prefixing a text marker.
+    const escape = (v: string | number) => { const s = String(v); const safe = /^\s*[=+\-@]/.test(s) ? `'${s}` : s; return `"${safe.replace(/"/g, '""')}"`; };
     const rows = [['Date', 'Title', 'Type', 'Category', 'Amount', 'Note'], ...[...txs].reverse().map((t) => [t.date, t.title, t.type, t.category, String(t.amount), t.note])];
     downloadText(rows.map((r) => r.map(escape).join(',')).join('\n'), 'expenses.csv', 'text/csv');
   };
@@ -543,6 +544,7 @@ export function DecisionMaker() {
   const timerRef = useRef<number | null>(null);
 
   const pick = () => {
+    if (timerRef.current) return; // already spinning
     const valid = options.map((o) => o.trim()).filter(Boolean);
     if (valid.length < 2) return;
     setPicked(null);
@@ -553,6 +555,7 @@ export function DecisionMaker() {
       setHighlight(Math.floor(Math.random() * valid.length));
       if (ticks >= totalTicks) {
         if (timerRef.current) window.clearInterval(timerRef.current);
+        timerRef.current = null;
         const winner = valid[Math.floor(Math.random() * valid.length)];
         setPicked(winner);
         setHighlight(-1);
